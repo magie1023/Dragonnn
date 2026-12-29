@@ -1,1 +1,1 @@
-{"name": "Mad Dragon 復刻版", "short_name": "Mad Dragon", "start_url": "./", "display": "standalone", "background_color": "#1f1a1c", "theme_color": "#1f1a1c", "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}]}
+{"name": "內有惡龍，勿擾！", "short_name": "內有惡龍", "start_url": "./", "display": "standalone", "background_color": "#1f1a1c", "theme_color": "#1f1a1c", "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}]}

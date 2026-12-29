@@ -32,7 +32,7 @@ h3{margin:4px 0 -3px;font-size:17px;font-weight:900}#buy{position:fixed;inset:0;
 .sale #tip{top:calc(var(--sky) + 190px)}
 /* 巢穴 */
 #home{flex-direction:column;justify-content:space-between;align-items:center;padding:14px 16px 12px;color:#fff;pointer-events:none}#home button{pointer-events:auto}
-h1{margin:0;text-align:center;font:400 clamp(46px,14vw,74px)/.82 "Lilita One",Impact,sans-serif;filter:drop-shadow(0 0 1px #000) drop-shadow(0 3px 0 #1a0606) drop-shadow(0 0 9px #ff3a1a90)}
+h1{margin:0;text-align:center;font:900 clamp(40px,12.5vw,66px)/1.02 "Noto Sans TC","PingFang TC",sans-serif;filter:drop-shadow(0 0 1px #000) drop-shadow(0 3px 0 #1a0606) drop-shadow(0 0 9px #ff3a1a90)}
 h1 span{display:block;padding:.06em .1em;background:linear-gradient(#ff9a8a,#d81f12 70%);-webkit-background-clip:text;background-clip:text;color:transparent}h1 span:first-child{transform:rotate(-4deg);font-size:.86em}h1 span+span{background-image:linear-gradient(#ff5a1a,#ffb01f 55%,#fff0a8)}
 .foot{width:min(400px,100%);display:grid;gap:10px;justify-items:center}.foot>*{width:100%}.foot small{font-size:13px;text-align:center;opacity:.85;text-shadow:0 1px 2px #000}
 #home .row>button{padding:0 6px}
@@ -65,7 +65,7 @@ dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:3px 12px;text-align:
 .item b{width:100%;padding:6px 2px;background:var(--orange);font:400 15px/1.1 "Lilita One","Noto Sans TC",sans-serif}.item canvas{width:100%;max-width:120px}.item span{font-size:13px;font-weight:500;padding:0 4px}
 .sw p{display:flex;justify-content:space-between;font-weight:900;margin-bottom:4px}.sw>div{display:flex;flex-wrap:wrap;gap:7px}.sw button{width:44px;min-height:44px;padding:0;border:3px solid #fff;border-radius:5px;box-shadow:0 0 0 1px #5c3a29;position:relative}.sw button[aria-pressed=true]{border-color:#2a7de0;box-shadow:0 0 0 2px #2a7de0}.sw button:not(.own)::after{content:"";position:absolute;right:2px;bottom:2px;width:12px;height:12px;border-radius:50%;background:var(--gold);border:2px solid #a8650a}
 @media(max-height:480px){
- #home{flex-direction:row;align-items:flex-end}#edit{flex-direction:row;justify-content:flex-end;align-items:flex-end}h1{align-self:flex-start;margin-left:34%;font-size:44px}.foot{width:290px;gap:7px}.foot small{display:none}.big{min-height:48px;font-size:21px}#missions{font-size:14px}
+ #home{flex-direction:row;align-items:flex-end}#edit{flex-direction:row;justify-content:flex-end;align-items:flex-end}h1{align-self:flex-start;margin-left:34%;font-size:38px}.foot{width:290px;gap:7px}.foot small{display:none}.big{min-height:48px;font-size:21px}#missions{font-size:14px}
  #dash{top:50px}.sale #tip{top:176px}
  .top{top:4px}.low{top:auto;bottom:2px}#tip{top:56px}.sheet{padding-top:32px}.end{width:min(620px,100%);grid-template-columns:1fr 1fr;gap:7px 14px;padding:26px 14px 10px}.end>:not(.x){grid-column:auto}
  #over .rib{margin-top:-40px;padding:4px 10px 8px;width:100%!important}.rib b{font-size:34px}#over .paper{grid-row:1/6;grid-column:2;padding:6px 10px}#over .paper>b{font-size:18px}#overN:empty{display:none}
