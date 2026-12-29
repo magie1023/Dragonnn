@@ -1,6 +1,6 @@
 // 存檔：先寫在這台裝置，能連上時同步到玩家自己的私人資料
 const KEY = 'md-save-1';
-const fresh = () => ({ at: 0, coins: 0, total: 0, best: 0, up: {}, own: { skin: 1, horn: 1, tail: 1, claw: 1 }, wear: { skin: 'red', sec: 'sand', stone: 'teal', bg: 'purple', horn: 'bone', hat: 'none', tail: 'spade', claw: 'bone', gskin: 'green', ghat: 'cap', gfit: 'tunic', gear: 'none', garm: 'spear', jet: 'rocket', blaze: 'orange', bolt: 'purple' }, den: {}, place: {}, stow: {}, flip: {}, day: '', prog: {}, paid: {}, mute: false, nodot: false, tix: 0, gobs: 0, booms: 0, heaven: 0, revs: 0, gifts: 0, unic: 0 });
+const fresh = () => ({ at: 0, coins: 0, total: 0, best: 0, up: {}, own: { skin: 1, horn: 1, tail: 1, claw: 1 }, wear: { skin: 'red', sec: 'sand', stone: 'teal', bg: 'purple', horn: 'bone', hat: 'none', tail: 'spade', claw: 'bone', gskin: 'green', ghat: 'cap', gfit: 'tunic', gear: 'none', garm: 'spear', jet: 'rocket', blaze: 'orange', bolt: 'purple', loot: 'pink' }, den: {}, place: {}, stow: {}, flip: {}, day: '', prog: {}, paid: {}, mute: false, nodot: false, tix: 0, gobs: 0, booms: 0, heaven: 0, revs: 0, gifts: 0, unic: 0, gold: 0 });
 const Save = {
   d: fresh(), doc: null, busy: false, dirty: false, onload: null,
   adopt(s) { if (s && typeof s === 'object') { const f = fresh(); this.d = { ...f, ...s, wear: { ...f.wear, ...s.wear } }; } },
