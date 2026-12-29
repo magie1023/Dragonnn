@@ -58,11 +58,12 @@ Events.on(engine, 'collisionStart', e => {
   }
 });
 const DASH = 1000, DASHM = 500, OFFER = 6; // 開局衝刺：價格、衝到幾公尺、按鈕停留幾秒
+const HEAVEN = 29; // 彩蛋：沒落地連拍這麼多下（強壯翅膀滿級才夠），又頂到雲層，就進入天堂，維持到這局結束
 function start() {
-  gobLook();
+  gobLook(); holy = false;
   Composite.clear(engine.world, false); Composite.add(engine.world, ground); wakeQ = []; boomQ = [];
   G = { sky: skyNow(), x: -40, y: -38, vy: 0, v: 340, air: false, held: 0, stam: 1, rage: 0, fire: 0, fireMax: 1, rocket: 0, magnet: 0, shield: 0, gem: 0, grace: 0, hp: 2 + lv('hp'), beat: 0, jaw: 1, flap: 0, fold: 0, ph: 0, vh: [], dead: 0, rot: 0, shake: 0, red: 0, white: 0, freeze: 0, rise: 0, ouch: 0, dash: 0, offer: OFFER, armed: false, roar: 0, wave: null, pts: 0, mult: 1, ring: 0, t: 0, coins: 0, gobs: 0, smash: 0, fires: 0, booms: 0, lives: 3,
-    next: 900, nextEgg: rnd(8, 12), blocks: [], gob: [], hang: [], coinsA: [], eggs: [], balls: [], parts: [], pops: [], warned: 0, tk: null, tix: 0 };
+    next: 900, nextEgg: rnd(8, 12), blocks: [], gob: [], hang: [], coinsA: [], eggs: [], balls: [], parts: [], pops: [], warned: 0, tk: null, tix: 0, flaps: 0, gate: 0, bright: 0, prep: null };
   for (let i = 0; i < 5; i++) addGob(230 + i * 70, { pack: i % 2 === 0 });
   hudSeen = {}; hold = false; mode = 'run'; show('hud'); Snd.init(); Snd.music = 'run'; Snd.play('roar'); if (tut) tip('點一下，拍一次翅膀', 4); offer();
 }
@@ -191,7 +192,7 @@ function danger(x, y) { // 碰到炸藥桶
 /* ---------- 操作 ---------- */
 function press() { if (mode !== 'run' || G.dead || G.rise > 0) return; hold = true; G.held = 0; flap(); }
 function flap() { // 點一下拍一次翅膀；按住會自動連拍
-  if (G.rocket > 0 || G.stam < .02) return; G.stam = Math.max(0, G.stam - 1 / (14 + lv('fly') * 3)); G.vy = G.air ? -390 : -430; G.air = true; G.beat = .3; Snd.play('flap');
+  if (G.rocket > 0 || G.stam < .02) return; G.stam = Math.max(0, G.stam - 1 / (14 + lv('fly') * 3)); G.vy = G.air ? -390 : -430; G.air = true; G.beat = .3; G.flaps++; Snd.play('flap');
   for (let i = 0; i < 3; i++) star(G.x - 50, G.y + 10, G.v * .3);
 }
 function ignite() { G.fire = G.fireMax = 5.5 + lv('fire') * .8; G.fires++; }
@@ -231,8 +232,12 @@ function rising(d, dt) { // 復活：倒地發光 → 飄起來 → 展翅，再
   if (was < .8 && u >= .8) { for (let i = 0; i < 18; i++) { const a = i * TAU / 18; P({ k: 'star', x: d.x, y: d.y, vx: Math.cos(a) * 260, vy: Math.sin(a) * 260, r: rnd(5, 10), life: .7, w: 2, g: 0 }); } }
   if (d.rise <= 0) { d.rise = 0; d.air = true; d.vy = 0; d.v = 260; d.beat = 0; Snd.music = 'run'; }
 }
+function gate(d, dt) { // 進天堂：畫面變白（這段時間遊戲暫停，不會因為看不到而撞上東西），全白時換景並先畫好貼圖，再慢慢亮回來
+  d.gate += dt; d.bright = Math.min(1, d.gate / .18); if (d.bright < 1) return;
+  if (!d.prep) { d.sky = 'heaven'; holy = true; d.prep = [...heavenJobs(), ...gobJobs()]; } const t = performance.now(); while (d.prep.length && performance.now() - t < 8) d.prep.shift()(); if (!d.prep.length && d.gate > .5) d.gate = 0;
+}
 function step(dt) {
-  const d = G; if (d.rise > 0) return rising(d, dt); if (d.freeze > 0) { d.freeze -= dt; d.jaw = Math.min(1, d.jaw + dt * 2); if (d.freeze <= 0) roar(); return; }
+  const d = G; if (d.gate > 0) return gate(d, dt); if (d.bright > 0) d.bright = Math.max(0, d.bright - dt / 1.1); if (d.rise > 0) return rising(d, dt); if (d.freeze > 0) { d.freeze -= dt; d.jaw = Math.min(1, d.jaw + dt * 2); if (d.freeze <= 0) roar(); return; }
   if (d.roar > 0) d.roar -= dt; if (d.wave && (d.wave.x += d.v * dt, d.wave.r += 1500 * dt) > d.wave.max) d.wave = null;
   for (const b of d.blocks) if (b.quake > 0 && !b.gone && (b.quake -= dt) <= 0) { wake(b.grp); if (b.mat !== 'barrel') shatter(b, false, true); }
   d.t += d.dead ? 0 : dt; if (d.ouch > 0) d.ouch -= dt; if (d.offer > 0 && ((d.offer -= dt) <= 0 || d.dead)) unoffer();
@@ -244,8 +249,8 @@ function step(dt) {
     if (d.rocket > 0) { d.rocket -= dt; d.y += (-150 - d.y) * dt * 5; d.vy = 0; d.air = true; P({ k: 'puff', x: d.x - 60, y: d.y - (Save.d.wear.jet === 'cloud' ? -26 : 36), c: pick(TRAIL[Save.d.wear.jet] || TRAIL.rocket), r: rnd(6, 14), life: .35 }); if (d.rocket <= 0) d.grace = 1.2; }
     else {
       if (hold && (d.held += dt) > .3) { d.held = 0; flap(); }
-      d.vy = Math.min(520, d.vy + 980 * dt); d.y += d.vy * dt; const top = -(CEIL - 52); if (d.y < top) { d.y = top; d.vy = Math.max(0, d.vy); }
-      if (d.y >= -38) { d.y = -38; d.vy = 0; d.air = false; } if (!d.air) d.stam = Math.min(1, d.stam + dt / 2.4);
+      d.vy = Math.min(520, d.vy + 980 * dt); d.y += d.vy * dt; const top = -(CEIL - 52); if (d.y < top) { d.y = top; d.vy = Math.max(0, d.vy); if (d.flaps >= HEAVEN && d.sky !== 'heaven') d.gate = .001; }
+      if (d.y >= -38) { d.y = -38; d.vy = 0; d.air = false; d.flaps = 0; } if (!d.air) d.stam = Math.min(1, d.stam + dt / 2.4);
     }
     for (const k of ['beat', 'grace', 'magnet', 'shield', 'gem']) d[k] = Math.max(0, d[k] - dt);
     charge(dt * 2); if (d.rage >= 100 && d.fire <= 0) ignite();
@@ -296,7 +301,7 @@ function step(dt) {
   flyTicket(d, dt, touch);
   const L = d.x - CX - 180, keep = o => !o.gone && o.x > L; d.blocks = d.blocks.filter(b => !b.gone); d.gob = d.gob.filter(q => keep(q) && q.y < 130); d.hang = d.hang.filter(keep); d.coinsA = d.coinsA.filter(keep); d.eggs = d.eggs.filter(o => !o.gone);
   const u0 = d.ph / TAU % 1; d.ph += dt * 14 * d.v / 340; const u1 = d.ph / TAU % 1, at = q => u0 <= u1 ? u0 < q && u1 >= q : u0 < q || u1 >= q;
-  if (!d.air && !d.dead) for (const [q, x, n] of [[.66, 62, 4], [.14, -62, 7]]) if (at(q)) { Snd.play('step'); d.shake = Math.max(d.shake, 1.2); for (let i = 0; i < n; i++) P({ k: 'puff', x: d.x + x + rnd(-8, 8), y: -3, vx: rnd(-90, 60), vy: rnd(-95, -15), r: rnd(3, 8), life: rnd(.25, .5), g: 120, c: pick(['#e9dcb4', '#cdbb88', '#b9d86a']) }); } // 前腳抓地、後腳蹬地揚塵
+  if (!d.air && !d.dead) for (const [q, x, n] of [[.66, 62, 4], [.14, -62, 7]]) if (at(q)) { Snd.play('step'); d.shake = Math.max(d.shake, 1.2); for (let i = 0; i < n; i++) P({ k: 'puff', x: d.x + x + rnd(-8, 8), y: -3, vx: rnd(-90, 60), vy: rnd(-95, -15), r: rnd(3, 8), life: rnd(.25, .5), g: 120, c: pick(d.sky === 'heaven' ? ['#ffffff', '#eef4ff', '#fff3cf'] : ['#e9dcb4', '#cdbb88', '#b9d86a']) }); } // 前腳抓地、後腳蹬地揚塵
   const fast = (d.v - 360) / 260; if (!calm && !d.dead && Math.random() < fast * .5) P({ k: 'line', x: d.x + VW * .8, y: -rnd(20, CEIL - 60), vx: -500 - d.v * .5, r: rnd(50, 130), life: .55 });  d.vh.unshift(d.air ? d.vy : 0); d.vh.length = Math.min(d.vh.length, 26); d.fold += (clamp((d.beat > 0 ? -Math.sin(d.beat / .3 * TAU) * .75 : d.air ? -.12 : .12) , -.8, .8) - d.fold) * dt * 16;
   d.jaw += ((d.fire > 0 || d.dead || d.roar > 0 ? 1 : d.ouch > 0 ? .5 : d.rocket > 0 ? .75 : .08) - d.jaw) * dt * 10; d.flap = d.beat > 0 ? Math.cos(d.beat / .3 * TAU) * .95 - .55 : d.air ? lerp(d.flap, -1.5, dt * 5) : lerp(d.flap, -.32 + runAt(d.ph)[8] * .13, dt * 14);
 }
@@ -335,6 +340,7 @@ function draw() {
   if (G.wave) shock(g, G.wave); for (const o of G.eggs) scroll(g, o.x, o.y, T); if (G.tk && G.tk.x) ticket(g, G.tk.x, G.tk.y, T, clamp(G.tk.vy / 900, -.6, .6), 1.15); for (const q of G.gob) if (q.st === 'fly' && vis(q)) { g.globalAlpha = clamp((130 - q.y) / 90, 0, 1); gobFast(g, q, T); } g.globalAlpha = 1; // 掉到地面以下就淡出
   g.textAlign = 'center'; for (const p of G.pops) { if (p.icon) { const s = Math.min(1, p.t * 6) * 1.5; g.save(); g.translate(p.x, p.y); g.globalAlpha = Math.min(1, (1 - p.t) * 2.5); g.fillStyle = '#ffd83a'; for (let i = 0; i < 12; i++) { g.rotate(TAU / 12); g.beginPath(); g.moveTo(0, 0); g.lineTo(-9 * s, -62 * s); g.lineTo(9 * s, -62 * s); g.fill(); } g.scale(s, s); icon(g, p.icon, T); g.restore(); continue; } g.globalAlpha = 1 - p.t * p.t; g.font = '38px "Lilita One","Noto Sans TC",sans-serif'; g.lineWidth = 7; g.strokeStyle = INK; g.strokeText(p.s, p.x, p.y); g.fillStyle = p.c; g.fillText(p.s, p.x, p.y); } g.globalAlpha = 1; g.textAlign = 'start'; g.restore();
   if (G.freeze > 0) { const u = 1 - G.freeze / FREEZE, z = u < .55 ? 1 + Math.sin(u * 14) * .06 : 1 + ((u - .55) / .45) ** 2 * 7, x = lerp(VW * .5, VW * .5, u), y = -Math.min(210, CEIL * .5); g.save(); g.translate(x, y); g.save(); g.rotate(u * .6); g.globalAlpha = Math.min(1, u * 5) * .8; g.fillStyle = '#ffe58a'; for (let i = 0; i < 10; i++) { g.rotate(TAU / 10); g.beginPath(); g.moveTo(0, 0); g.lineTo(-22, -150 * z); g.lineTo(22, -150 * z); g.fill(); } g.restore(); g.scale(1.7 * z * Math.min(1, u * 7), 1.7 * z * Math.min(1, u * 7)); icon(g, 'roar', T); g.restore(); if (u > .75) { g.globalAlpha = (u - .75) * 4; g.fillStyle = '#fff'; g.fillRect(0, -GY - 20, VW, VH + 40); g.globalAlpha = 1; } }
+  if (G.bright > 0) { g.setTransform(r, 0, 0, r, 0, 0); g.globalAlpha = G.bright; g.fillStyle = '#fff'; g.fillRect(0, 0, PW, PH); g.globalAlpha = 1; }
   if (G.red > 0 || G.white > 0) { g.setTransform(r, 0, 0, r, 0, 0); if (G.red > 0) { const q = g.createRadialGradient(PW / 2, GY * S * .6, 0, PW / 2, GY * S * .6, Math.max(PW, PH) * .62); q.addColorStop(0, 'rgba(255,40,10,.12)'); q.addColorStop(1, 'rgba(230,20,0,.8)'); g.globalAlpha = G.red; g.fillStyle = q; g.fillRect(0, 0, PW, PH); } if (G.white > 0 && !calm) { g.globalAlpha = G.white * .5; g.fillStyle = '#fff'; g.fillRect(0, 0, PW, PH); } g.globalAlpha = 1; }
 }
 let hudSeen = {}; const once = (k, v, f) => { if (hudSeen[k] !== v) { hudSeen[k] = v; f(v); } };

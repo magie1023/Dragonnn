@@ -338,9 +338,14 @@ function goblin(c, o, t, W = o.burnt ? {} : gwear()) { // 原點在腳底
 }
 
 let gobKey = ''; const gobLook = () => { const W = gwear(); gobKey = [W.gskin, W.ghat, W.gfit, W.gear, W.garm].join(); };
+let hatTop = {}; // 光環要浮在帽子上方：量一次目前帽子有多高
+function nimbus(c, z, burnt) {
+  const W = burnt ? {} : gwear(), H = GHAT[W.ghat] || HAT[W.ghat]; let y = -56; if (H) { const im = cache.get('gh' + W.ghat); if (hatTop[W.ghat] == null && im) { const a = im.getContext('2d').getImageData(0, 0, im.width, im.height).data; let i = 3; while (i < a.length && a[i] < 40) i += 4; hatTop[W.ghat] = (i >> 2) / im.width / 4 | 0; } y = Math.max(-79, Math.min(-52, -84 + (hatTop[W.ghat] || 0))); } else if (W.ghat === 'bald') y = -51;
+  c.save(); c.scale(z, z); c.translate(1, y); c.rotate(-.08); for (const [k, w] of [['rgba(255,226,120,.45)', 8], ['#a86a08', 5], ['#ffd84a', 3.4], ['#fff6c8', 1.1]]) { c.strokeStyle = k; c.lineWidth = w; c.beginPath(); c.ellipse(0, 0, 13, 4.2, 0, 0, TAU); c.stroke(); } c.restore();
+}
 function gobFast(c, o, t) { // 場上的哥布林：每種造型每個跑步姿勢只畫一次，之後貼圖
-  const up = o.st === 'fly' || o.st === 'fall', q = up ? 0 : Math.round(Math.sin(t * 14 + o.s) * 2), z = o.big ? 1.75 : .86, kind = (o.big ? 'B' : o.pack ? 'P' : o.spear ? 'S' : 'N') + (up ? 'u' : q) + (o.burnt ? 'x' : gobKey);
-  const im = sprite('gob' + kind, 92 * z, 94 * z, c => { c.translate(40 * z, 86 * z); goblin(c, { big: o.big, pack: o.pack, spear: o.spear, burnt: o.burnt, x: 0, y: 0, s: 0, run: q / 2, st: up ? 'fall' : 'run' }, .13); });
+  const up = o.st === 'fly' || o.st === 'fall', q = up ? 0 : Math.round(Math.sin(t * 14 + o.s) * 2), z = o.big ? 1.75 : .86, kind = (o.big ? 'B' : o.pack ? 'P' : o.spear ? 'S' : 'N') + (up ? 'u' : q) + (o.burnt ? 'x' : gobKey) + (holy ? 'h' : '');
+  const im = sprite('gob' + kind, 92 * z, 94 * z, c => { c.translate(40 * z, 86 * z); goblin(c, { big: o.big, pack: o.pack, spear: o.spear, burnt: o.burnt, x: 0, y: 0, s: 0, run: q / 2, st: up ? 'fall' : 'run' }, .13); if (holy) nimbus(c, z, o.burnt); });
   if (o.rot) { c.save(); c.translate(o.x, o.y - 16); c.rotate(o.rot); c.drawImage(im, -40 * z, -86 * z + 16, 92 * z, 94 * z); c.restore(); } else c.drawImage(im, o.x - 40 * z, o.y - 86 * z, 92 * z, 94 * z);
 }
 const shardSprite = (f, e, j) => sprite('sh' + f + e + j, 20, 20, c => { c.translate(10, 10); shapeC(c, f, poly(-8, -8 * (.4 + j * .3), 8 * (.3 + j * .25), -8, 8, 5.6, -4, 8), e, 1.6); });
@@ -443,7 +448,34 @@ function bush(b, n) { // 草叢與石頭
     for (const [x, y, r] of [[20, 36, 15], [68, 37, 14], [44, 27, 20], [32, 40, 14], [56, 40, 14]]) { c.fillStyle = k.bush; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.fillStyle = 'rgba(255,255,255,.14)'; c.beginPath(); c.arc(x - 3, y - 5, r * .6, 0, TAU); c.fill(); } c.clearRect(0, 49, 90, 1); });
 }
 function clouds(key) { return sprite('cl' + key, 600, 74, c => { const k = SKY[key]; for (const [col, dy, rs] of [[k.cl[1], 8, 1], [k.cl[0], 0, .92]]) { c.fillStyle = col; for (let i = 0; i < 26; i++) for (const o of [-600, 0, 600]) { c.beginPath(); c.ellipse(i * 23 + o + hash(i) * 10, 26 + dy + hash(i + 6) * 14, 27 * rs, (15 + hash(i + 2) * 9) * rs, 0, 0, TAU); c.fill(); } } }, 1.5); }
+// 天堂彩蛋：雲海上的背景。holy 打開時，場上的哥布林都戴天使光環
+let holy = false;
+const puffs = (c, list, top, low, w) => { for (const off of [-w, 0, w]) for (const [x, y, r] of list) { if (x + off < -r * 1.2 || x + off > w + r * 1.2) continue; c.fillStyle = vg(c, y - r, y + r, top, low); c.beginPath(); c.arc(x + off, y, r, 0, TAU); c.fill(); } };
+const heavenFar = () => sprite('hvF', 1200, 330, c => { // 遠方：高聳的積雲與金頂神殿
+  const pile = (x, h, w, n, s, a, b) => { const L = []; for (let i = 0; i < n; i++) { const u = hash(i + s), v = hash(i * 3 + s + 7); L.push([x + (u - .5) * w * (1.1 - v * .75), 330 - v * h, 26 + hash(i + s + 13) * 26 * (1.15 - v * .5)]); } L.sort((p, q) => p[1] - q[1]); puffs(c, L, a, b, 1200); };
+  pile(130, 210, 270, 34, 1, '#ffffff', '#cfe0fb'); pile(560, 150, 330, 30, 40, '#ffffff', '#d6e3fb'); pile(980, 235, 260, 36, 80, '#ffffff', '#cbdcf9');
+  c.save(); c.translate(770, 262); c.fillStyle = vg(c, -90, 0, '#fffdf4', '#e6dcf0'); c.fillRect(-62, -8, 124, 12); for (let i = 0; i < 6; i++) { c.fillRect(-54 + i * 19.6, -62, 10, 56); c.fillStyle = 'rgba(170,150,205,.35)'; c.fillRect(-47 + i * 19.6, -62, 3, 56); c.fillStyle = vg(c, -90, 0, '#fffdf4', '#e6dcf0'); } c.fillRect(-60, -70, 120, 9); c.fillStyle = vg(c, -104, -70, '#ffe08a', '#e8ae3a'); poly(-68, -70, 0, -104, 68, -70)(c); c.beginPath(); poly(-68, -70, 0, -104, 68, -70)(c); c.fill(); c.restore();
+  pile(770, 64, 320, 24, 120, '#ffffff', '#dfe8fc'); }, 1);
+const heavenMid = () => sprite('hvM', 1000, 170, c => { const L = []; for (let i = 0; i < 40; i++) L.push([hash(i) * 1000, 62 + hash(i + 50) * 74, 30 + hash(i + 9) * 26]); L.sort((a, b) => a[1] - b[1]); puffs(c, L, '#fffaf0', '#f3d9e6', 1000); c.fillStyle = vg(c, 120, 170, 'rgba(243,217,230,0)', '#f0dcea'); c.fillRect(0, 120, 1000, 50); }, 1);
+const heavenTop = () => sprite('hvT', 600, 74, c => { for (const [k, dy, rs] of [['#ffdf9e', 9, 1], ['#ffffff', 0, .93]]) { c.fillStyle = k; for (let i = 0; i < 26; i++) for (const o of [-600, 0, 600]) { c.beginPath(); c.ellipse(i * 23 + o + hash(i) * 10, 26 + dy + hash(i + 6) * 14, 27 * rs, (15 + hash(i + 2) * 9) * rs, 0, 0, TAU); c.fill(); } } }, 1.5);
+const heavenFloor = () => sprite('hvG', 600, 360, c => { // 腳下的雲：上緣蓬鬆，往下漸漸變成淡藍色的雲海；踩踏面在 y = 30
+  c.fillStyle = vg(c, 30, 360, '#ffffff', '#d5e4fb', '#a9c8f2'); c.fillRect(0, 34, 600, 326); const rows = [[250, 40, '#e3edfd', '#b4cff4'], [180, 38, '#edf3fe', '#c3d8f7'], [115, 34, '#f8fbff', '#d3e2fa'], [62, 28, '#ffffff', '#dfe9fc']];
+  for (const [y, r, a, b] of rows) { const L = []; for (let i = 0; i < 15; i++) L.push([i * 40 + hash(i + y) * 22, y + hash(i + y + 5) * 16, r * (.8 + hash(i + y + 9) * .5)]); puffs(c, L, a, b, 600); }
+  const T = []; for (let i = 0; i < 22; i++) T.push([i * 27.3 + hash(i + 3) * 9, 38 + hash(i + 31) * 7, 15 + hash(i + 61) * 7]); puffs(c, T, '#ffffff', '#f2f6ff', 600); c.strokeStyle = 'rgba(255,205,110,.55)'; c.lineWidth = 2; for (let i = 0; i < 9; i++) { const x = 40 + i * 66 + hash(i) * 20, y = 58 + hash(i + 8) * 26; c.beginPath(); c.arc(x, y, 13, Math.PI * 1.1, Math.PI * 1.75); c.stroke(); } }, 1.5);
+const heavenTuft = n => sprite('hvB' + n, 90, 50, c => { if (n) { for (const [x, h] of [[24, 24], [44, 34], [63, 22]]) { c.strokeStyle = '#e0b860'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(x, 48); c.lineTo(x, 48 - h); c.stroke(); c.fillStyle = '#ffd45a'; c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 3.6 : 8.4, a = i * Math.PI / 5 - Math.PI / 2; c.lineTo(x + Math.cos(a) * r, 46 - h + Math.sin(a) * r); } c.fill(); } } puffs(c, [[18, 42, 13], [70, 42, 14], [45, 40, n ? 12 : 20], [32, 44, 12], [58, 44, 12]], '#ffffff', '#dfe8fb', 900); });
+const heavenSun = () => sprite('hvS', 600, 600, c => { const q = c.createRadialGradient(300, 300, 8, 300, 300, 300); q.addColorStop(0, 'rgba(255,255,240,1)'); q.addColorStop(.16, 'rgba(255,248,205,.85)'); q.addColorStop(1, 'rgba(255,240,190,0)'); c.fillStyle = q; c.fillRect(0, 0, 600, 600); }, .5);
+const heavenBow = () => sprite('hvR', 680, 340, c => { c.lineWidth = 9; c.globalAlpha = .38; ['#ff9aa8', '#ffc98a', '#fff0a0', '#b4ecb0', '#a8d4ff', '#d2b8ff'].forEach((k, i) => { c.strokeStyle = k; c.beginPath(); c.arc(340, 340, 330 - i * 9, Math.PI, TAU); c.stroke(); }); }, 1);
+function heaven(c, W, top, bot, cam, ceil) {
+  c.fillStyle = vg(c, Math.max(top, -ceil - 60), 0, '#7fbcff', '#cfe6ff', '#ffeecb'); c.fillRect(0, top, W, bot - top);
+  c.drawImage(heavenSun(), W * .72 - 300, -Math.min(330, ceil * .66) - 300, 600, 600); c.drawImage(heavenBow(), W * .3 - 340, -300, 680, 340);
+  const strip = (im, w, h, f, y) => { const o = ((cam * f) % w + w) % w; for (let x = -o; x < W; x += w) c.drawImage(im, x, y, w + .6, h); };
+  strip(heavenFar(), 1200, 330, .06, -352); strip(heavenMid(), 1000, 170, .2, -166); strip(heavenTop(), 600, 74, .32, -ceil - 26);
+  for (let i = Math.floor((cam * .8) / 170) - 1; i * 170 - cam * .8 < W + 90; i++) { const wx = i * 170 - cam * .8 + hash(i) * 90, s = .7 + hash(i + 3) * .5; c.drawImage(heavenTuft(hash(i + 11) > .5 ? 1 : 0), wx, -10 - 50 * s + 1, 90 * s, 50 * s); }
+  strip(heavenFloor(), 600, 360, 1, -30); if (bot > 329) { c.fillStyle = '#a9c8f2'; c.fillRect(0, 329, W, bot - 329); }
+}
+const heavenJobs = () => [heavenSun, heavenBow, heavenFar, heavenMid, heavenTop, heavenFloor, () => heavenTuft(0), () => heavenTuft(1)];
 function backdrop(c, W, top, bot, cam, key, ceil) {
+  if (key === 'heaven') return heaven(c, W, top, bot, cam, ceil);
   const k = SKY[key]; c.fillStyle = vg(c, -ceil, 0, k.a, k.b); c.fillRect(0, top, W, bot - top); if (top < -ceil) { c.fillStyle = k.a; c.fillRect(0, top, W, -ceil - top + 1); }
   const strip = (im, w, h, f, y) => { const o = ((cam * f) % w + w) % w; for (let x = -o; x < W; x += w) c.drawImage(im, x, y, w + .6, h); };
   strip(mountains(key), 1200, 230, .08, -285); strip(forest(key), 1000, 150, .2, -180); c.fillStyle = vg(c, -34, 0, k.haze, k.haze); c.fillRect(0, -36, W, 20);
