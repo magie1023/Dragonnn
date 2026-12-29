@@ -18,7 +18,7 @@ if (window.MD_FIREBASE && K && S) {
   let opening = null; // 第一次用到線上功能時，才幫玩家開雲端存檔
   const account = () => me.code ? login() : opening ??= (async () => {
     const u = await login(), code = newCode(), data = K.pack(S.d); await wait(setDoc(doc(db, 'saves', code), { data, pid: u.uid, rev: 1, at: serverTimestamp() })); await link(u, code);
-    me = { code, pid: u.uid, rev: 1, last: data }; keep(); return u;
+    me = { code, pid: u.uid, rev: 1, last: data }; if (K.pack(S.d) !== data) { me.dirty = true; soon(); } keep(); return u;
   })().finally(() => { opening = null; });
 
   /* ---------- 雲端存檔 ---------- */
