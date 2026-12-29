@@ -1,0 +1,7 @@
+{
+  // Cloudflare 從這裡知道要上線 site/ 裡的檔案。name 要和 Cloudflare 上的專案名稱一樣
+  "name": "dragonnn",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": { "directory": "./site" }
+}
