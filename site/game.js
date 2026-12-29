@@ -16,7 +16,7 @@ const ACH = [
   { t: '單局飛行距離', k: 'far', u: 'm', do: '單局飛到', l: [[500, '起床氣', 0], [1000, '越飛越氣', 0], [2500, '氣鼠了！', 1], [5000, '全村的惡夢', 2]] },
   { t: '壓扁哥布林', k: 'gobs', u: '隻', do: '累計壓扁', l: [[500, '不小心踩到', 0], [2000, '哥布林鬆餅', 1], [10000, '瀕臨絕種', 2]] },
   { t: '引爆炸藥桶', k: 'booms', u: '個', do: '累計引爆', l: [[100, '小心火燭', 0], [500, '拆彈失敗', 1], [2000, '移動煙火秀', 2]] },
-  { t: '收集金幣', k: 'gold', u: '枚', do: '局內累計獲得', l: [[1000, '惡龍的零用錢', 0], [5000, '見錢眼開', 1], [10000, '富得流油', 2]] },
+  { t: '收集金幣', k: 'gold', u: '枚', do: '局內累計獲得', l: [[1000, '惡龍的零用錢', 0], [5000, '惡龍的存錢筒', 1], [10000, '惡龍的財寶山', 2]] },
   { t: '變裝', k: 'unic', say: '用白龍、翅膀、角、尾巴cosplay獨角獸', l: [[1, '真假獨角獸', 2]] },
   { t: '隱藏成就', k: 'heaven', hide: '第一次飛進天堂', l: [[1, '龍也會上天堂', 3]] },
   { t: '隱藏成就', k: 'revs', hide: '單局用完三次復活', l: [[1, '打不死的惡龍', 3]] }];
@@ -29,7 +29,7 @@ const LOOKS = [['horn', 'bone', '黑曜犄角', 0], ['horn', 'gold', '黃金犄�
   ['gfit', 'tunic', '粗布衣', 0], ['gfit', 'prison', '條紋囚服', 200], ['gfit', 'beach', '花襯衫', 250], ['gfit', 'suit', '西裝領帶', 300], ['gfit', 'ninja', '忍者服', 350], ['gfit', 'bones', '骷髏裝', 350], ['gfit', 'knight', '騎士鎧甲', 450], ['gfit', 'hero', '英雄披風', 500],
   ['gear', 'none', '沒有配件', 0], ['gear', 'clown', '小丑鼻', 100], ['gear', 'mustache', '翹鬍子', 150], ['gear', 'patch', '獨眼罩', 150], ['gear', 'beard', '白鬍子', 200], ['gear', 'shades', '墨鏡', 250],
   ['garm', 'spear', '長矛', 0], ['garm', 'pan', '平底鍋', 150], ['garm', 'fish', '大魚', 200], ['garm', 'fork', '大叉子', 200], ['garm', 'mallet', '玩具槌', 250], ['garm', 'umbrella', '雨傘', 300],
-  ['jet', 'rocket', '紅色火箭', 0], ['jet', 'firework', '沖天煙火', 350], ['jet', 'double', '雙桶火箭筒', 400], ['jet', 'broom', '魔法掃帚', 500], ['jet', 'cloud', '筋斗雲', 600], ['jet', 'plane', '螺旋槳飛機', 700], ['jet', 'angel', '天使翅膀', 800], ['jet', 'phoenix', '鳳凰火翼', 1200],
+  ['jet', 'rocket', '紅色火箭', 0], ['jet', 'firework', '沖天煙火', 350], ['jet', 'double', '雙桶火箭筒', 400], ['jet', 'broom', '魔法掃帚', 500], ['jet', 'cloud', '筋斗雲', 600], ['jet', 'plane', '螺旋槳飛機', 700], ['jet', 'angel', '天使翅膀', 800], ['jet', 'cape', '魔王披風', 1000], ['jet', 'phoenix', '鳳凰火翼', 1200],
   ['blaze', 'orange', '橘色火焰', 0], ['blaze', 'blue', '藍焰', 300], ['blaze', 'green', '綠焰', 300], ['blaze', 'pink', '粉焰', 300], ['blaze', 'white', '聖光白焰', 450], ['blaze', 'black', '黑焰', 500], ['blaze', 'rainbow', '彩虹火焰', 900],
   ['bolt', 'purple', '紫色雷電', 0], ['bolt', 'yellow', '黃色雷電', 300], ['bolt', 'blue', '藍色雷電', 300], ['bolt', 'green', '綠色雷電', 300], ['bolt', 'red', '紅色雷電', 350], ['bolt', 'rainbow', '彩虹雷電', 800],
   ['loot', 'pink', '粉紅金幣', 0], ['loot', 'shell', '貝殼', 300], ['loot', 'cash', '鈔票', 350], ['loot', 'crystal', '水晶', 450], ['loot', 'jewel', '紫寶石', 600]];
@@ -261,7 +261,7 @@ function step(dt) {
   if (d.dead) { d.dead += dt; d.v *= d.y > -30 ? .93 : .985; if (d.y < -28) d.rot = Math.min(2.6, d.rot + dt * 5); d.vy += 1100 * dt; d.y += d.vy * dt; if (d.y > -26) { d.y = -26; d.vy *= -.25; d.rot *= .8; if (Math.abs(d.vy) < 40) d.vy = 0; } if (d.dead > 1.7) return down(); }
   else {
     d.v += ((d.dash ? 1500 : d.rocket > 0 ? 900 : base) - d.v) * Math.min(1, dt * 3);
-    if (d.rocket > 0) { d.rocket -= dt; d.y += (-150 - d.y) * dt * 5; d.vy = 0; d.air = true; P({ k: 'puff', x: d.x - 60, y: d.y - (Save.d.wear.jet === 'cloud' ? -26 : 36), c: pick(TRAIL[Save.d.wear.jet] || TRAIL.rocket), r: rnd(6, 14), life: .35 }); if (d.rocket <= 0) d.grace = 1.2; }
+    if (d.rocket > 0) { d.rocket -= dt; d.y += (-150 - d.y) * dt * 5; d.vy = 0; d.air = true; P({ k: 'puff', x: d.x - (Save.d.wear.jet === 'cape' ? 128 : 60), y: d.y - (Save.d.wear.jet === 'cloud' ? -26 : 36), c: pick(TRAIL[Save.d.wear.jet] || TRAIL.rocket), r: rnd(6, 14), life: .35 }); if (d.rocket <= 0) d.grace = 1.2; }
     else {
       if (hold && (d.held += dt) > .3) { d.held = 0; flap(); }
       d.vy = Math.min(520, d.vy + 980 * dt); d.y += d.vy * dt; const top = -(CEIL - 52); if (d.y < top) { d.y = top; d.vy = Math.max(0, d.vy); if (d.flaps >= HEAVEN && d.sky !== 'heaven') d.gate = .001; }
@@ -392,6 +392,7 @@ function home() {
 let page = 'set';
 // 「更新」欄的內容，新的寫在最上面，版本號接著往上加。只寫「新增」的內容，調整和修改不寫。彩蛋、隱藏成就和成就送的外觀不要寫進來
 const NEWS = [
+  ['v0.19', '新增衝刺造型「魔王披風」'],
   ['v0.18', '新增收集金幣成就和「寶石金幣造型」'],
   ['v0.17', '新增成就「真假獨角獸」'],
   ['v0.16', '新增「兌換碼」和排行榜頭像'],
@@ -432,7 +433,7 @@ function finish() {
 /* ---------- 存檔碼 ----------
    格式：MD + 英文數字。內容是整份進度壓成的位元組，最後 3 個是檢查碼。物品用 BOOK 裡的順序編號，所以 BOOK 只能在最後面加新物品，不能插隊、改名或刪除，否則舊的存檔碼會對不上。商店加了新物品也要加進 BOOK（寫成新的一段，例如 " horn:new1,new2"）。
    讀回來時只收認得的物品，數字限制範圍，貼到壞掉或亂改的代碼也不會弄壞遊戲 */
-const BOOK = 'horn:bone,gold,bull,ram,flame,antler,unicorn,demon hat:none,party,chef,cowboy,santa,pirate,tophat,viking,afro,wizard,crown tail:spade,mace,flame,ribbon,bow,heart,bell,balloon,fox,fin,lamp,scorpion,star,gem,peacock claw:bone,iron,gold,bear,web,hook,saber,crystal,flip,sneaker,rain,bunny,cowboy,jester,roller,armor ghat:cap,bald,bucket,party,chef,frog,cowboy,santa,pumpkin,pirate,viking,crown gfit:tunic,prison,beach,suit,ninja,bones,knight,hero gear:none,clown,mustache,patch,beard,shades garm:spear,pan,fish,fork,mallet,umbrella jet:rocket,firework,double,broom,cloud,plane,angel,phoenix blaze:orange,blue,green,pink,white,black,rainbow bolt:purple,yellow,blue,green,red,rainbow skin:red,rose,orange,blue,coal,white,jade,violet sec:sand,pink,yellow,sky,ash,wine stone:teal,ochre,mauve,blue,moss,clay,ice,lava,gold bg:purple,brown,maroon,navy,forest,black,dusk,aqua,plum gskin:green,blue,purple,pink,gray,orange den:fern,mushroom,torch,tulip,campfire,rug,crystal,chest,ruby,banner,statue,throne,daisy,cactus,pumpkin,glowcap,cake,bigteddy,nest,cauldron,bookshelf,pond,xmas,swordrock,armorset,hoard,web,bats,pennant,lantern,skullwall,painting,window,crest hat:mouse,halo skin:gold,lime,aqua,pink,brown,lilac sec:white,orange,mint,lilac,navy,coal skin:onyx loot:pink,shell,cash,crystal,jewel'.split(' ').flatMap(g => { const [a, l] = g.split(':'); return l.split(',').map(b => [a, b]); }), PAGE = Object.fromEntries(BOOK.map(([a, b], i) => [a + '-' + b, i]));
+const BOOK = 'horn:bone,gold,bull,ram,flame,antler,unicorn,demon hat:none,party,chef,cowboy,santa,pirate,tophat,viking,afro,wizard,crown tail:spade,mace,flame,ribbon,bow,heart,bell,balloon,fox,fin,lamp,scorpion,star,gem,peacock claw:bone,iron,gold,bear,web,hook,saber,crystal,flip,sneaker,rain,bunny,cowboy,jester,roller,armor ghat:cap,bald,bucket,party,chef,frog,cowboy,santa,pumpkin,pirate,viking,crown gfit:tunic,prison,beach,suit,ninja,bones,knight,hero gear:none,clown,mustache,patch,beard,shades garm:spear,pan,fish,fork,mallet,umbrella jet:rocket,firework,double,broom,cloud,plane,angel,phoenix blaze:orange,blue,green,pink,white,black,rainbow bolt:purple,yellow,blue,green,red,rainbow skin:red,rose,orange,blue,coal,white,jade,violet sec:sand,pink,yellow,sky,ash,wine stone:teal,ochre,mauve,blue,moss,clay,ice,lava,gold bg:purple,brown,maroon,navy,forest,black,dusk,aqua,plum gskin:green,blue,purple,pink,gray,orange den:fern,mushroom,torch,tulip,campfire,rug,crystal,chest,ruby,banner,statue,throne,daisy,cactus,pumpkin,glowcap,cake,bigteddy,nest,cauldron,bookshelf,pond,xmas,swordrock,armorset,hoard,web,bats,pennant,lantern,skullwall,painting,window,crest hat:mouse,halo skin:gold,lime,aqua,pink,brown,lilac sec:white,orange,mint,lilac,navy,coal skin:onyx loot:pink,shell,cash,crystal,jewel jet:cape'.split(' ').flatMap(g => { const [a, l] = g.split(':'); return l.split(',').map(b => [a, b]); }), PAGE = Object.fromEntries(BOOK.map(([a, b], i) => [a + '-' + b, i]));
 const AZ = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', NUMS = ['coins', 'total', 'far', 'hs', 'tix', 'pot'], EXTRA = ['gobs', 'booms', 'heaven', 'revs', 'gifts', 'unic', 'gold'], POWS = ['hp', 'fly', 'fire', 'rage', 'magnet', 'rocket', 'shield'], EPOCH = Date.UTC(2026, 0, 1), DAY = 864e5;
 const sumOf = a => { let h = 2166136261; for (const b of a) h = Math.imul(h ^ b, 16777619); h ^= h >>> 15; return [h & 255, h >> 8 & 255, h >> 16 & 255]; };
 function pack(d) {
@@ -520,7 +521,7 @@ function shop() {
   for (const q of $('items').querySelectorAll('[data-ic]')) { const c = q.getContext('2d'), [a, b, e] = q.dataset.ic.split('-'); c.translate(100, 64); c.scale(1.5, 1.5);
     if (a === 'pot') { c.scale(.8, .8); potion(c); } if (a === 'up') { if (b === 'hp') { c.scale(2.2, 2.2); shapeC(c, '#ff3b2a', c => { c.moveTo(0, 12); c.bezierCurveTo(-24, -4, -8, -18, 0, -7); c.bezierCurveTo(8, -18, 24, -4, 0, 12); }, INK, 1.5); } else if (b === 'fly') { c.translate(26, 26); c.scale(.8, .8); wing(c, 0, 0, SKINS[d.wear.skin] || SKINS.red, SECS[d.wear.sec] || SECS.sand); } else if (b === 'rage') { c.translate(-14, 4); c.scale(1.2, 1.2); head(c, { look: d.wear, jaw: 1, rage: 1 }); } else icon(c, b, 0); }
     if (a === 'look' && isFoe(b)) { const face = b === 'ghat' || b === 'gear'; c.translate(b === 'garm' ? 14 : 2, face ? 62 : 38); c.scale(face ? 1.75 : 1.5, face ? 1.75 : 1.5); goblin(c, { x: 0, y: 0, s: .7, spear: b === 'garm' }, 0, { ...d.wear, [b]: e }); }
-    else if (a === 'look' && b === 'jet') { c.translate(e === 'angel' || e === 'phoenix' ? 8 : e === 'cloud' ? 0 : 6, e === 'angel' || e === 'phoenix' ? 25 : e === 'cloud' ? -56 : 2); if (e === 'angel' || e === 'phoenix') c.scale(.84, .84); c.scale(.92, .92); jet(c, e, .13); }
+    else if (a === 'look' && b === 'jet') { c.translate(e === 'angel' || e === 'phoenix' ? 8 : e === 'cloud' ? 0 : 6, e === 'angel' || e === 'phoenix' ? 25 : e === 'cloud' ? -56 : 2); if (e === 'angel' || e === 'phoenix') c.scale(.84, .84); c.scale(.92, .92); if (e === 'cape') { c.translate(18, 9); c.scale(.72, .72); } jet(c, e, .13); }
     else if (a === 'look' && b === 'blaze') { if (e === 'rainbow') for (const i of [0, 1, 2]) flame(c, (i - 1) * 20, 16 - (i === 1) * 2, i === 1 ? 19 : 13, .3, [hue(i * 120 + 5), 0, hue(i * 120 + 50, 80)]); else for (const [x, z] of [[-19, 12], [18, 13], [0, 20]]) flame(c, x, 16, z, .3 + x, blaze(e)); }
     else if (a === 'look' && b === 'loot') loot(c, e);
     else if (a === 'look' && b === 'bolt') { c.scale(.5, .5); c.translate(-8, 6); shield(c, .03, e); shield(c, .45, e); c.translate(8, -8); shapeC(c, e === 'rainbow' ? '#fff' : BOLT[e][0], poly(8, -34, -18, 6, -2, 6, -8, 34, 20, -8, 3, -8), INK, 2.5); }
@@ -543,7 +544,7 @@ function ask(act, src) {
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 560, 260); const scene = x.den || (x.wear && ['stone', 'bg'].includes(x.wear[0]));
   if (scene) { const v = { ...d, den: { ...d.den, ...(x.den && { [x.den]: 1 }) }, wear: { ...d.wear, ...(x.wear && { [x.wear[0]]: x.wear[1] }) } }; c.scale(.72, .72); c.translate(0, -30); cave(c, 778, 400, 1, v); }
   else if (x.wear && isFoe(x.wear[0])) troop(c, 560, 260, { ...d.wear, [x.wear[0]]: x.wear[1] });
-  else if (x.wear && isPow(x.wear[0])) { c.fillStyle = '#5c7484'; c.fillRect(0, 0, 560, 260); const fl = ['angel', 'phoenix'].includes(x.wear[1]); c.translate(275, fl ? 185 : 150); c.scale(fl ? 1.25 : 1.45, fl ? 1.25 : 1.45); showoff(c, x.wear[0], { ...d.wear, [x.wear[0]]: x.wear[1] }); }
+  else if (x.wear && isPow(x.wear[0])) { c.fillStyle = '#5c7484'; c.fillRect(0, 0, 560, 260); const fl = ['angel', 'phoenix'].includes(x.wear[1]); c.translate(275, fl ? 185 : x.wear[1] === 'cape' ? 172 : 150); c.scale(fl ? 1.25 : 1.45, fl ? 1.25 : 1.45); showoff(c, x.wear[0], { ...d.wear, [x.wear[0]]: x.wear[1] }); }
   else if (x.wear) { c.fillStyle = '#93a8a4'; c.fillRect(0, 0, 560, 260); c.fillStyle = '#b4c4c0'; c.fillRect(0, 210, 560, 50); c.translate(275, 162); c.scale(1.5, 1.5); dragon(c, { t: .1, ph: 0, look: { ...d.wear, [x.wear[0]]: x.wear[1] }, flap: -.3, jaw: .1 }); }
   else if (src) c.drawImage(src, 80, 10, 400, 240);
   $('buy').hidden = false; $('buyNo').focus({ preventScroll: true });

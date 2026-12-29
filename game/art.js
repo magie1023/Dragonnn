@@ -259,7 +259,7 @@ const hue = (h, l = 58) => `hsl(${(h % 360 + 360) % 360 | 0} 95% ${l}%)`;
 const BLAZE = { orange: ['#ff7a14', '#e8481a', '#ffd83a'], blue: ['#1f8bff', '#1a4fd0', '#c4f4ff'], black: ['#150c1e', '#2a1140', '#8b3dff', '#a56bff'], green: ['#25c04a', '#12803a', '#dcff6a'], pink: ['#ff5aa8', '#d02a80', '#ffe0f0'], white: ['#fff6d0', '#ffdf8a', '#ffffff', '#ffc93a'] };
 const blaze = (k, t = 0) => k === 'rainbow' ? [hue(t * 420), hue(t * 420 + 40, 45), hue(t * 420 + 60, 78)] : BLAZE[k] || BLAZE.orange;
 const BOLT = { purple: ['#c86bff', '#fff'], yellow: ['#ffd21a', '#fffbe0'], blue: ['#3aa8ff', '#eaffff'], red: ['#ff4a3a', '#ffe6da'], green: ['#4ae05a', '#f0ffe6'] };
-const TRAIL = { rocket: ['#ffe04a', '#ff8a1a'], firework: ['#ff5a8a', '#ffe04a', '#5ad0ff', '#8aff7a'], double: ['#ffe04a', '#ff6a1a', '#b8b8c0'], broom: ['#c07aff', '#ffd86a'], cloud: ['#ffffff', '#ffe9a8'], plane: ['#ffffff', '#dfe6f0'], angel: ['#ffffff', '#fff3b8'], phoenix: ['#ffd23a', '#ff6a1a', '#ff2a1a'] };
+const TRAIL = { rocket: ['#ffe04a', '#ff8a1a'], firework: ['#ff5a8a', '#ffe04a', '#5ad0ff', '#8aff7a'], double: ['#ffe04a', '#ff6a1a', '#b8b8c0'], broom: ['#c07aff', '#ffd86a'], cloud: ['#ffffff', '#ffe9a8'], plane: ['#ffffff', '#dfe6f0'], angel: ['#ffffff', '#fff3b8'], phoenix: ['#ffd23a', '#ff6a1a', '#ff2a1a'], cape: ['#e0203a', '#8a1034', '#4a1440'] };
 const tubeJet = (c, a, b, nose, t) => { shapeC(c, vg(c, -8, 8, a, b), c => { c.moveTo(-26, -8); c.lineTo(14, -8); c.quadraticCurveTo(30, -6, 34, 0); c.quadraticCurveTo(30, 6, 14, 8); c.lineTo(-26, 8); c.closePath(); }); shapeC(c, nose, c => { c.moveTo(14, -8); c.quadraticCurveTo(30, -6, 34, 0); c.quadraticCurveTo(30, 6, 14, 8); c.closePath(); }); c.save(); c.rotate(-Math.PI / 2); flame(c, 0, -30, 11, t); c.restore(); };
 const feathers = (c, a, n, len, cols, line) => { c.save(); c.rotate(a); for (let i = 0; i < n; i++) { const u = i / (n - 1), l = len * (1 - u * .5); c.save(); c.translate(-u * 5 - 2, -len * .52 * (1 - u)); c.rotate(-.35 - u * 1.05); shapeC(c, cols[i % cols.length], c => { c.moveTo(4, 4); c.bezierCurveTo(8, -l * .4, 3, -l * .85, -4, -l); c.bezierCurveTo(-11, -l * .7, -11, -l * .25, -5, 5); c.closePath(); }, line, 1.3); c.restore(); } shapeC(c, cols[0], c => { c.moveTo(7, 5); c.bezierCurveTo(13, -len * .3, 9, -len * .55, 0, -len * .66); c.bezierCurveTo(-7, -len * .5, -7, -len * .2, -7, 5); c.closePath(); }, line, 1.4); c.restore(); };
 const JET = { // 原點在龍背中央，+x 是前方
@@ -270,8 +270,22 @@ const JET = { // 原點在龍背中央，+x 是前方
   cloud: (c, t) => { const b = Math.sin(t * 7) * 1.5; c.translate(8, 58 + b); const B = [[-52, 3, 11], [-34, -3, 16], [-10, -5, 18], [16, -4, 17], [38, 1, 13]]; const blob = (d, k) => { c.fillStyle = k; c.beginPath(); for (const [x, y, r] of B) { c.moveTo(x + r + d, y); c.arc(x, y, r + d, 0, TAU); } c.rect(-54, 0, 96, 14 + d); c.fill(); }; blob(2, '#a86a10'); blob(0, '#ffe08a'); c.fillStyle = '#fff6d8'; for (const [x, y, r] of B) { c.beginPath(); c.arc(x + 1, y - r * .3, r * .62, 0, TAU); c.fill(); } c.strokeStyle = '#d89a2a'; c.lineWidth = 2; c.lineCap = 'round'; for (const [x, y] of [[-24, 3], [6, 4], [30, 5]]) { c.beginPath(); c.arc(x, y, 6, -.4, 3.6); c.stroke(); } },
   plane: (c, t) => { c.translate(0, -5); shapeC(c, '#c8281a', poly(-34, -4, -46, -23, -32, -21, -20, -6)); shapeC(c, vg(c, -11, 11, '#ff5a3a', '#c8281a'), c => { c.moveTo(-42, -2); c.quadraticCurveTo(-14, -14, 18, -12); c.quadraticCurveTo(33, -11, 34, 0); c.quadraticCurveTo(33, 11, 16, 12); c.quadraticCurveTo(-16, 11, -42, 2); c.closePath(); }); shapeC(c, '#bfeaff', c => { c.moveTo(-6, -12.5); c.quadraticCurveTo(-2, -23, 8, -22); c.lineTo(13, -12); c.closePath(); }); shapeC(c, '#ffc928', c => c.rect(18, -12, 6, 24), INK, 1.3); shapeC(c, '#ffe8d0', c => { c.moveTo(12, 2); c.lineTo(-24, 22); c.lineTo(-36, 21); c.lineTo(-12, 1); c.closePath(); }); shapeC(c, '#c8281a', poly(-31, 0, -46, 8, -50, 6, -40, -1), INK, 1.4); c.fillStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.ellipse(38, 0, 3.6, 21, 0, 0, TAU); c.fill(); const q = Math.cos(t * 38) * 20; c.strokeStyle = '#4a2c14'; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.moveTo(38, -q); c.lineTo(38, q); c.stroke(); shapeC(c, '#ffc928', ell(37, 0, 4.4, 4.4), INK, 1.3); },
   angel: (c, t) => { const a = Math.sin(t * 9) * .22; c.translate(12, 8); c.save(); c.translate(9, -2); feathers(c, .12 + a, 7, 52, ['#d3dcf2', '#c2cde8'], '#8492b8'); c.restore(); feathers(c, -.22 + a, 8, 62, ['#ffffff', '#f1f5ff'], '#8492b8'); },
-  phoenix: (c, t) => { const a = Math.sin(t * 10) * .24; c.translate(12, 8); c.save(); c.translate(9, -2); feathers(c, .12 + a, 7, 54, ['#d8381a', '#e8601a'], '#7a1206'); c.restore(); feathers(c, -.22 + a, 8, 64, ['#ffd23a', '#ff8a1a', '#ff4a1a'], '#9a2206'); c.rotate(-.22 + a); for (const [x, y, r] of [[-3, -46, 9], [-34, -52, 7], [-46, -30, 7]]) flame(c, x, y, r, t + x); }
+  phoenix: (c, t) => { const a = Math.sin(t * 10) * .24; c.translate(12, 8); c.save(); c.translate(9, -2); feathers(c, .12 + a, 7, 54, ['#d8381a', '#e8601a'], '#7a1206'); c.restore(); feathers(c, -.22 + a, 8, 64, ['#ffd23a', '#ff8a1a', '#ff4a1a'], '#9a2206'); c.rotate(-.22 + a); for (const [x, y, r] of [[-3, -46, 9], [-34, -52, 7], [-46, -30, 7]]) flame(c, x, y, r, t + x); },
+  cape: (c, t) => { capeFar(c, t); capeNear(c, t); }
 };
+// 魔王披風：u 從領口 0 到下襬 1，v 從上緣 0 到下緣 1。分三層畫，才能包住身體：遠側內裡在身體後面，外層在身體前、近側翅膀後，立領在頭後面
+const capeAt = (t, u, v, k = 0) => [38 - u * 142 + Math.sin(t * 13 - u * 5 + v * 2 + k) * u * 4, 3 - u * 24 + (v - .5) * (24 + Math.pow(u, .7) * 38) + Math.sin(t * 17 - u * 6.5 + v * 1.2 + k) * u * 10];
+const HEM = [1, .84, .97, .8, 1.04, .86, .95, .78, .98], capeCut = (t, k) => c => { for (let i = 0; i <= 8; i++) c.lineTo(...capeAt(t, i / 9, 0, k)); HEM.forEach((u, i) => c.lineTo(...capeAt(t, u, i / 8, k))); for (let i = 8; i >= 0; i--) c.lineTo(...capeAt(t, i / 9, 1, k)); c.closePath(); };
+function capeFar(c, t) {
+  c.save(); c.translate(7, -9); shapeC(c, '#c4162e', capeCut(t, 1.1), INK, 2.2); shapeC(c, '#8a0d24', c => { for (let i = 1; i <= 8; i++) c.lineTo(...capeAt(t, i / 9, .16, 1.1)); for (let i = 8; i >= 1; i--) c.lineTo(...capeAt(t, i / 9, .34, 1.1)); c.closePath(); }, INK, 0); c.restore();
+  shapeC(c, '#c4162e', c => { c.moveTo(54, 14); c.quadraticCurveTo(54, -16, 37, -41); c.quadraticCurveTo(32, -18, 24, 0); c.closePath(); }, INK, 2);
+}
+function capeNear(c, t) {
+  const f = capeCut(t, 0); shapeC(c, null, f, INK, 6); shapeC(c, '#33203f', f, '#f0344a', 2.4);
+  for (const [v, w, k] of [[.3, .13, '#553565'], [.62, .15, '#1f1229'], [.84, .09, '#553565']]) shapeC(c, k, c => { for (let i = 1; i <= 8; i++) c.lineTo(...capeAt(t, i / 9.6, v, 0)); for (let i = 8; i >= 1; i--) c.lineTo(...capeAt(t, i / 9.6, v + w * i / 8, 0)); c.closePath(); }, INK, 0);
+  const n = c => { c.moveTo(45, 29); c.quadraticCurveTo(49, 4, 23, -37); c.quadraticCurveTo(19, -14, 17, 4); c.quadraticCurveTo(26, 22, 45, 29); c.closePath(); }; shapeC(c, null, n, INK, 5.5); shapeC(c, '#33203f', n, '#f0344a', 2.2);
+  shapeC(c, '#ffc93a', ell(44, 27, 5, 5), INK, 1.6); shapeC(c, '#ff3048', ell(44, 27, 2.4, 2.4), INK, 0);
+}
 const jet = (c, k, t) => { c.save(); (JET[k] || JET.rocket)(c, t); c.restore(); };
 function flame(c, x, y, r, t, p) { const f = Math.sin(t * 22 + x) * r * .15; c.fillStyle = p ? p[0] : '#ff6a12'; c.beginPath(); c.moveTo(x - r * .8, y); c.quadraticCurveTo(x - r, y - r, x + f, y - r * 1.9 - f); c.quadraticCurveTo(x + r, y - r, x + r * .8, y); c.quadraticCurveTo(x, y + r * .8, x - r * .8, y); if (p && p[3]) { c.strokeStyle = p[3]; c.lineWidth = r * .14; c.stroke(); } c.fill(); c.fillStyle = p ? p[2] : '#ffd83a'; c.beginPath(); c.ellipse(x, y - r * .25, r * .45, r * .65, 0, 0, TAU); c.fill(); }
 function dragon(c, o) {
@@ -287,11 +301,12 @@ function dragon(c, o) {
   const wa = o.flap || 0, wb = o.fold ?? .1, W = [ch[0] - 6, ch[1] - 19];
   c.save(); c.translate(W[0] + 6, W[1] + 2); wing(c, wa + .22, wb, [k[3] || k[2], k[3] || k[2], INK], s, .92); c.restore();
   L(-.42, true, 1, dk, .92); L(-.42, false, 1, dk, .9);
+  const cape = o.rocket && o.look.jet === 'cape' && (fn => { c.save(); c.translate(loin[0] - 2, loin[1] - 25); c.rotate(a1 - PI); fn(c, o.t); c.restore(); }); if (cape) cape(capeFar);
   tailTip(c, o, T[9][0], T[9][1], a - PI);
   hide(c, [...T.slice().reverse(), [...pel, 20], [...loin, 17], [...ch, 25], [...n1, 17.5], [...n2, 13], [...n3, 11.5]], k, s, 9);
   L(0, true, 0, k, 1.02); L(0, false, 0, k, 1);
-  c.save(); c.translate(...W); wing(c, wa, wb, k, s); c.restore();
-  if (o.rocket) { c.save(); c.translate(loin[0] - 2, loin[1] - 25); c.rotate(a1 - PI); jet(c, o.look.jet, o.t); c.restore(); }
+  if (cape) cape(capeNear); c.save(); c.translate(...W); wing(c, wa, wb, k, s); c.restore();
+  if (o.rocket && !cape) { c.save(); c.translate(loin[0] - 2, loin[1] - 25); c.rotate(a1 - PI); jet(c, o.look.jet, o.t); c.restore(); }
   c.save(); c.translate(...hd); c.rotate((o.jaw || 0) * -.14 + (air ? vy(4) * -.12 : pit * .35)); headFast(c, o); if (o.rocket && o.look.jet === 'angel' && o.look.hat !== 'halo') { c.lineWidth = 6; c.strokeStyle = '#c98a10'; c.beginPath(); c.ellipse(3, -44 + Math.sin(o.t * 5), 17, 5, -.12, 0, TAU); c.stroke(); c.lineWidth = 3; c.strokeStyle = '#ffe98a'; c.stroke(); }
   if (o.magnet) { shapeC(c, '#ffd23a', c => { c.moveTo(-12, -8); c.quadraticCurveTo(-8, -26, 6, -25); c.quadraticCurveTo(19, -22, 19, -11); c.closePath(); }); c.translate(12, -33); c.rotate(.5); magnet(c, .5); }
   c.restore();
