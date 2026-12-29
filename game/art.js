@@ -1,7 +1,7 @@
 // 所有角色與場景都以程式重新繪製，沒有使用原作的圖檔
 const INK = '#2a1512', TAU = Math.PI * 2;
 const cv = document.getElementById('cv'), g = cv.getContext('2d', { alpha: false });
-const SKINS = { red: ['#ff4a2a', '#d8200f', '#8a0f0c'], rose: ['#c97a86', '#9c4f5f', '#5e2937'], orange: ['#ffae33', '#ee8208', '#9a4a05'], blue: ['#3f74dc', '#17439f', '#0b2259'], coal: ['#7a7a80', '#4b4b52', '#232327'], white: ['#ffffff', '#cfd3da', '#7f8794'], jade: ['#3cc492', '#1f9168', '#0b4f3b'], violet: ['#a266e6', '#6b35b0', '#3a1768'], gold: ['#ffe45c', '#e8b818', '#8f6406'], lime: ['#bdea48', '#7fb81c', '#416608'], aqua: ['#6fe6f2', '#27adc9', '#0d5c74'], pink: ['#ff9ccb', '#ee5c9e', '#8f2458'], brown: ['#a8703f', '#754520', '#3f210c'], lilac: ['#dccbff', '#b397e6', '#6a4c9e'] };
+const SKINS = { red: ['#ff4a2a', '#d8200f', '#8a0f0c'], rose: ['#c97a86', '#9c4f5f', '#5e2937'], orange: ['#ffae33', '#ee8208', '#9a4a05'], blue: ['#3f74dc', '#17439f', '#0b2259'], coal: ['#7a7a80', '#4b4b52', '#232327'], white: ['#ffffff', '#cfd3da', '#7f8794'], jade: ['#3cc492', '#1f9168', '#0b4f3b'], violet: ['#a266e6', '#6b35b0', '#3a1768'], gold: ['#ffe45c', '#e8b818', '#8f6406'], lime: ['#bdea48', '#7fb81c', '#416608'], aqua: ['#6fe6f2', '#27adc9', '#0d5c74'], pink: ['#ff9ccb', '#ee5c9e', '#8f2458'], brown: ['#a8703f', '#754520', '#3f210c'], lilac: ['#dccbff', '#b397e6', '#6a4c9e'], onyx: ['#3d3d4e', '#1b1b24', '#66667f', '#30303f', '#d5d5ea'] }; // 亮面、底色、線條；墨黑的線條比底色亮，所以另外給遠側手腳的顏色和表情的線條
 const SECS = { sand: '#f2c890', pink: '#efb3dc', yellow: '#ffd95c', sky: '#a9c8ee', ash: '#c4bdb0', wine: '#7a1a18', white: '#ffffff', orange: '#ff9a3c', mint: '#a6ecc4', lilac: '#c9b2f5', navy: '#27356e', coal: '#3b3b44' };
 const HORNS = { bone: ['#5a5560', '#24202a'], gold: ['#ffe06a', '#b87a08'], flame: ['#ffb03a', '#d8380f'] };
 const CLAWS = { bone: '#2c2830', iron: '#b9cbd8', gold: '#ffc928' };
@@ -211,15 +211,15 @@ function head(c, o) {
   for (const x of [20, 27, 34, 39]) shapeC(c, '#fff', poly(x - 2.5, 5, x + 2.5, 5, x, 10.5), INK, .6);
   c.fillStyle = k[2]; c.beginPath(); c.ellipse(38, -3, 2.4, 1.4, .4, 0, TAU); c.fill(); c.lineWidth = 1.3; c.strokeStyle = k[2]; c.beginPath(); c.moveTo(24, -2); c.quadraticCurveTo(30, -5, 34, -2); c.stroke();
   const M = o.mood; if (M === 'joy') { // 開心：瞇成彎月的眼、腮紅
-    c.fillStyle = 'rgba(255,90,120,.55)'; c.beginPath(); c.ellipse(5, .5, 5.4, 3.2, 0, 0, TAU); c.fill(); c.lineCap = 'round'; c.strokeStyle = INK; c.lineWidth = 3; c.beginPath(); c.arc(12, -5, 5.6, Math.PI * 1.06, Math.PI * 1.94); c.stroke();
+    c.fillStyle = 'rgba(255,90,120,.55)'; c.beginPath(); c.ellipse(5, .5, 5.4, 3.2, 0, 0, TAU); c.fill(); c.lineCap = 'round'; c.strokeStyle = k[4] || INK; c.lineWidth = 3; c.beginPath(); c.arc(12, -5, 5.6, Math.PI * 1.06, Math.PI * 1.94); c.stroke();
   } else if (M === 'hurt') { // 痛：眼睛緊閉成「＞」、飆淚、冒汗
-    c.lineCap = c.lineJoin = 'round'; c.strokeStyle = INK; c.lineWidth = 3; c.beginPath(); c.moveTo(7, -12.5); c.lineTo(16.5, -8); c.lineTo(7, -3.5); c.stroke(); const w = Math.sin((o.t || 0) * 18) * 1.5; for (const [x, y, q, a] of [[2, -1, 1, .9], [-5, -7 + w, .8, 1.25]]) { c.save(); c.translate(x, y); c.rotate(a); c.scale(q, q); shapeC(c, '#8fdcff', c => { c.moveTo(0, -5); c.quadraticCurveTo(5, 1, 0, 5); c.quadraticCurveTo(-5, 1, 0, -5); }, '#1f6fb0', 1.1); c.restore(); }
+    c.lineCap = c.lineJoin = 'round'; c.strokeStyle = k[4] || INK; c.lineWidth = 3; c.beginPath(); c.moveTo(7, -12.5); c.lineTo(16.5, -8); c.lineTo(7, -3.5); c.stroke(); const w = Math.sin((o.t || 0) * 18) * 1.5; for (const [x, y, q, a] of [[2, -1, 1, .9], [-5, -7 + w, .8, 1.25]]) { c.save(); c.translate(x, y); c.rotate(a); c.scale(q, q); shapeC(c, '#8fdcff', c => { c.moveTo(0, -5); c.quadraticCurveTo(5, 1, 0, 5); c.quadraticCurveTo(-5, 1, 0, -5); }, '#1f6fb0', 1.1); c.restore(); }
   } else if (M === 'fury') { // 噴火：壓低眉頭、眼睛瞇成銳利的斜角，豎瞳發亮
     const eye = c => { c.moveTo(4, -13.5); c.lineTo(19.5, -6.2); c.quadraticCurveTo(14, -1.8, 8, -3.4); c.quadraticCurveTo(4.2, -6, 4, -13.5); c.closePath(); }; shapeC(c, vg(c, -13, -2, '#ff8a12', '#ffe94a'), eye, INK, 1.7); c.save(); c.beginPath(); eye(c); c.clip(); c.fillStyle = '#3a0505'; c.beginPath(); c.ellipse(12, -6.4, 1.6, 4.4, -.15, 0, TAU); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(9.6, -6.4, 1, 0, TAU); c.fill(); c.restore();
     c.strokeStyle = k[2]; c.lineWidth = 1.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(23, -7.5); c.lineTo(26, -4.5); c.moveTo(27, -8); c.lineTo(29.5, -5.2); c.moveTo(5, -1); c.quadraticCurveTo(9, 1.2, 14, .2); c.stroke();
   } else if (M === 'peek') { // 睡眼惺忪：眼皮只抬起一半
     shapeC(c, '#fff', ell(12, -8, 5.4, 4.8), INK, 1.2); c.fillStyle = INK; c.beginPath(); c.arc(13.6, -5.8, 2, 0, TAU); c.fill(); shapeC(c, k[1], c => { c.moveTo(5.6, -6.6); c.quadraticCurveTo(12, -8.4, 18.4, -6.8); c.quadraticCurveTo(18, -14.5, 12, -14.5); c.quadraticCurveTo(6, -14.5, 5.6, -6.6); c.closePath(); }, INK, 1.5);
-  } else if (o.sleep) { c.lineWidth = 2.4; c.strokeStyle = INK; c.beginPath(); c.arc(11, -8, 5, .3, 2.8); c.stroke(); }
+  } else if (o.sleep) { c.lineWidth = 2.4; c.strokeStyle = k[4] || INK; c.beginPath(); c.arc(11, -8, 5, .3, 2.8); c.stroke(); }
   else { shapeC(c, o.rage ? '#ffec6a' : '#fff', ell(12, -8, 5.4, 4.8), INK, 1.2); c.fillStyle = INK; c.beginPath(); c.arc(14, -7.4, 2, 0, TAU); c.fill(); }
   if (M === 'fury') shapeC(c, k[1], c => { c.moveTo(-1, -19.5); c.lineTo(8, -20.5); c.lineTo(24, -9.5); c.lineTo(21.5, -4.6); c.lineTo(3, -13); c.closePath(); }, k[2], 1.5); else if (M === 'hurt') shapeC(c, k[1], poly(3, -13.5, 20, -15, 19, -18.5, 4, -17), k[2], 1.2); else if (M === 'joy') shapeC(c, k[1], c => { c.moveTo(3, -15); c.quadraticCurveTo(12, -20, 21, -14); c.lineTo(20, -17.5); c.quadraticCurveTo(12, -23.5, 4, -18.5); c.closePath(); }, k[2], 1.2); else shapeC(c, k[1], poly(2, -15, 21, -9.5, 20, -13, 7, -20), k[2], 1.2);
   // 前後順序：遠側角、頭、帽子、近側角。角的位置和形狀都不要為了帽子改；老鼠耳朵另外分層
@@ -275,7 +275,7 @@ const JET = { // 原點在龍背中央，+x 是前方
 const jet = (c, k, t) => { c.save(); (JET[k] || JET.rocket)(c, t); c.restore(); };
 function flame(c, x, y, r, t, p) { const f = Math.sin(t * 22 + x) * r * .15; c.fillStyle = p ? p[0] : '#ff6a12'; c.beginPath(); c.moveTo(x - r * .8, y); c.quadraticCurveTo(x - r, y - r, x + f, y - r * 1.9 - f); c.quadraticCurveTo(x + r, y - r, x + r * .8, y); c.quadraticCurveTo(x, y + r * .8, x - r * .8, y); if (p && p[3]) { c.strokeStyle = p[3]; c.lineWidth = r * .14; c.stroke(); } c.fill(); c.fillStyle = p ? p[2] : '#ffd83a'; c.beginPath(); c.ellipse(x, y - r * .25, r * .45, r * .65, 0, 0, TAU); c.fill(); }
 function dragon(c, o) {
-  const k = skin(o), s = sec(o), claw = CLAWS[o.look.claw] || CLAWS.bone, p = o.ph ?? o.t * 14, air = !!o.air, dk = [k[1], k[2], INK], vy = i => (o.vh ? o.vh[Math.min(o.vh.length - 1, i)] || 0 : 0) / 1000, PI = Math.PI;
+  const k = skin(o), s = sec(o), claw = CLAWS[o.look.claw] || CLAWS.bone, p = o.ph ?? o.t * 14, air = !!o.air, dk = [k[1], k[3] || k[2], INK], vy = i => (o.vh ? o.vh[Math.min(o.vh.length - 1, i)] || 0 : 0) / 1000, PI = Math.PI;
   const K = runAt(p), pit = air ? 0 : K[6], by = air ? 0 : K[7], f = air ? Math.sin(o.t * 5) * .25 - vy(2) * .5 : K[8], go = (q, a, l) => [q[0] + Math.cos(a) * l, q[1] + Math.sin(a) * l];
   const ch = [17 * Math.cos(pit) + 11 * Math.sin(pit) - f * 2, 17 * Math.sin(pit) - 11 * Math.cos(pit) + by];
   // 脊椎：胸 → 腰 → 骨盆 → 十節尾巴。奔跑時整條脊椎像彈簧一樣收縮再彈開，尾巴往後拉直
@@ -285,7 +285,7 @@ function dragon(c, o) {
   const n0 = air ? -.42 + vy(3) * .25 : -.36 + pit * .55, n1 = go(ch, n0, 22), n2 = go(n1, n0 - .2 + (air ? vy(5) * .3 : -f * .06), 16), n3 = go(n2, n0 + .04 + (o.jaw || 0) * .12, 13), hd = [n3[0] + 5, n3[1] + 1];
   const hipH = [pel[0] + 4, pel[1] + 4], sh = [ch[0] + 7, ch[1] + 5], L = (ph, hind, side, cols, kk) => { const h = hind ? hipH : sh; if (air) { const [d, lf] = dangle(p, hind, side, vy(2)); leg(c, [h[0] + side * 4, h[1]], [h[0] + d[0], h[1] + d[1]], lf, hind, cols, claw, kk); return; } const R = runAt(p + ph), j = hind ? 0 : 3; leg(c, [h[0] + side * 5, h[1]], [R[j] + side * 6, Math.min(38, R[j + 1])], Math.max(0, R[j + 2]), hind, cols, claw, kk); };
   const wa = o.flap || 0, wb = o.fold ?? .1, W = [ch[0] - 6, ch[1] - 19];
-  c.save(); c.translate(W[0] + 6, W[1] + 2); wing(c, wa + .22, wb, [k[2], k[2], INK], s, .92); c.restore();
+  c.save(); c.translate(W[0] + 6, W[1] + 2); wing(c, wa + .22, wb, [k[3] || k[2], k[3] || k[2], INK], s, .92); c.restore();
   L(-.42, true, 1, dk, .92); L(-.42, false, 1, dk, .9);
   tailTip(c, o, T[9][0], T[9][1], a - PI);
   hide(c, [...T.slice().reverse(), [...pel, 20], [...loin, 17], [...ch, 25], [...n1, 17.5], [...n2, 13], [...n3, 11.5]], k, s, 9);
@@ -300,7 +300,7 @@ function lying(c, o, br = 0) { // 睡著或倒下，腳底在 y=0；尾巴與脖
   const k = skin(o), s = sec(o), claw = CLAWS[o.look.claw] || CLAWS.bone, p = o.poke, u = p ? p.u : 0, A = p ? Math.min(1, u * 7) * Math.min(1, (1 - u) * 2.8) : 0, E = A * A * (3 - 2 * A), sw = Math.sin(u * 30), big = p && p.n > 2 ? 1.5 : 1;
   const up = p ? E * (p.k === 1 ? 26 + sw * 11 : 7 + sw * 3) * (big > 1 ? 1.15 : 1) : 0, hd = p ? E * (p.k === 0 ? 11 : p.k === 1 ? 5 : 8) * big : 0, w = Math.sin(o.t * 6) * 3 - up; br += p ? E * (p.k === 2 ? 5 + sw * 1.5 : 2) : 0; const sx = p ? E * (p.k === 2 ? Math.sin(u * 22) * 2.4 : Math.sin(u * 26) * .7) : 0;
   c.save(); c.translate(0, -18);
-  tailTip(c, o, -118, 2 + w, .35 + up * .018); limb(c, [30, 4], [52, 13], 8, 5, k[2], INK); paw(c, 58, 18, 0, [k[1], k[2], INK], claw, 1, [45, 8]);
+  tailTip(c, o, -118, 2 + w, .35 + up * .018); limb(c, [30, 4], [52, 13], 8, 5, k[3] || k[2], INK); paw(c, 58, 18, 0, [k[1], k[3] || k[2], INK], claw, 1, [45, 8]);
   hide(c, [[-116, 3 + w, 2], [-104, 10 + w * .55, 4], [-90, 13 + Math.min(0, w * .2), 6], [-75, 12, 8.5], [-60, 6, 12], [-38 + sx, -3, 19], [-12 + sx, -8 - br, 20 + br * .4], [16 + sx, -6 - br, 21 + br * .5], [38 + sx * .5, 1 - hd * .25, 15], [54, 5 - hd * .6, 12], [68, 6 - hd, 11]], k, s, 4);
   limb(c, [-20, 11], [-2, 14], 6, 4.5, k[1], k[2]); paw(c, 4, 18, 0, k, claw, 1, [-10, 9]); limb(c, [-38 + sx, 2], [-16, 10], 15, 7, k[1], k[2]);
   const fx = p && p.k === 0 ? E * Math.max(0, sw) * 5 : 0; limb(c, [22 + sx * .5, 4], [10, 14], 10, 6, k[1], k[2]); limb(c, [10, 14], [30 + fx, 15 - fx * .6], 6, 4.5, k[1], k[2]); paw(c, 36 + fx, 18 - fx, 0, k, claw, 1, [22 + fx, 9 - fx]);
