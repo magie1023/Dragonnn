@@ -201,7 +201,8 @@ const heads = new Map();
 function headFast(c, o) { const L = o.look, j = Math.round(Math.min(1.2, o.jaw || 0) * 6) / 6, key = [L.skin, L.horn, L.hat, o.mood, j, !!o.rage, !!o.magnet, !!o.sleep].join(); let s = heads.get(key); if (!s) { if (heads.size > 44) heads.clear(); s = document.createElement('canvas'); s.width = 330; s.height = 350; const q = s.getContext('2d'); q.scale(2.5, 2.5); q.translate(64, 98); head(q, { ...o, jaw: j }); heads.set(key, s); } c.drawImage(s, -64, -98, 132, 140); }
 function head(c, o) {
   const k = skin(o), j = o.jaw || 0, hat = SIDE[o.look.hat], helm = o.look.hat === 'viking' || o.magnet;
-  if (!helm) horn(c, o.look.horn, true); const mice = o.look.hat === 'mouse' && !o.magnet; if (mice) mouseEar(c, 14.5, -11.5, 6.8, 10.8, .12, true);
+  const mice = o.look.hat === 'mouse' && !o.magnet, solo = o.look.horn === 'unicorn'; if (mice && solo) mouseEar(c, 9.6, -14, 6.8, 10.8, .04, true); // 獨角獸角長在額頭正中，遠側耳朵要在它後面、往後讓開
+  if (!helm) horn(c, o.look.horn, true); if (mice && !solo) mouseEar(c, 14.5, -11.5, 6.8, 10.8, .12, true);
   c.save(); c.translate(0, 5); c.rotate(j * .55);
   shapeC(c, k[1], c => { c.moveTo(-8, 0); c.lineTo(37, 1); c.quadraticCurveTo(38, 7, 28, 8); c.quadraticCurveTo(8, 13, -8, 8); c.closePath(); }, k[2]);
   if (j > .15) { shapeC(c, '#5a0d12', poly(6, 0, 34, 1, 30, 4, 6, 5), INK, 0); for (const x of [17, 25, 33]) shapeC(c, '#fff', poly(x - 2.5, 2, x + 2.5, 2, x, -5), INK, .6); }
@@ -222,7 +223,7 @@ function head(c, o) {
   else { shapeC(c, o.rage ? '#ffec6a' : '#fff', ell(12, -8, 5.4, 4.8), INK, 1.2); c.fillStyle = INK; c.beginPath(); c.arc(14, -7.4, 2, 0, TAU); c.fill(); }
   if (M === 'fury') shapeC(c, k[1], c => { c.moveTo(-1, -19.5); c.lineTo(8, -20.5); c.lineTo(24, -9.5); c.lineTo(21.5, -4.6); c.lineTo(3, -13); c.closePath(); }, k[2], 1.5); else if (M === 'hurt') shapeC(c, k[1], poly(3, -13.5, 20, -15, 19, -18.5, 4, -17), k[2], 1.2); else if (M === 'joy') shapeC(c, k[1], c => { c.moveTo(3, -15); c.quadraticCurveTo(12, -20, 21, -14); c.lineTo(20, -17.5); c.quadraticCurveTo(12, -23.5, 4, -18.5); c.closePath(); }, k[2], 1.2); else shapeC(c, k[1], poly(2, -15, 21, -9.5, 20, -13, 7, -20), k[2], 1.2);
   // 前後順序：遠側角、頭、帽子、近側角。角的位置和形狀都不要為了帽子改；老鼠耳朵另外分層
-  const solo = o.look.horn === 'unicorn'; if (!helm && solo) horn(c, 'unicorn', false, k); // 獨角獸角只有一根，算遠側角，在帽子後面
+  if (!helm && solo) horn(c, 'unicorn', false, k); // 獨角獸角只有一根，算遠側角，在帽子後面
   if (hat && !mice && !o.magnet) { c.save(); if (o.look.hat === 'afro' && o.look.horn === 'ram') c.translate(4, -2.5); wearHat(c, o.look.hat, hat, o.t); c.restore(); }
   if (!helm && !solo) horn(c, o.look.horn, false, k); if (mice) { if (o.look.horn !== 'ram') mouseBand(c); wearHat(c, 'mouse', hat); } // 羊卷角垂在臉側，髮箍會被它遮住，所以不畫
 }

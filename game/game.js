@@ -7,7 +7,7 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, M = 21; // 2
 const UPS = [
   { id: 'hp', n: '厚實龍鱗', p: '多一顆心', cost: [5000, 10000] }, { id: 'fly', n: '強壯翅膀', p: '能連續拍更多次' }, { id: 'fire', n: '烈焰之喉', p: '噴火更久' },
   { id: 'rage', n: '壞脾氣', p: '噴火充能更快' }, { id: 'magnet', n: '磁力', p: '磁鐵更久' }, { id: 'rocket', n: '火箭燃料', p: '火箭更久' }, { id: 'shield', n: '雷電護盾', p: '護盾更久' }];
-// 有寫 cost 的能力照表收費，買完就沒有了；其他的都是 5 級。以前買超過上限的等級照樣有效
+// 有寫 cost 的能力照表收費，買完就沒有了；其他的都是 5 級。以前買超過的只算到上限（lv）
 const upMax = u => u.cost?.length || 5, upCost = (u, l) => u.cost ? u.cost[l] : Math.round(120 * 1.8 ** l / 10) * 10, POT = 250;
 const COLORS = { skin: ['主色', 300, Object.keys(SKINS)], sec: ['副色', 200, Object.keys(SECS)], stone: ['岩石', 300, Object.keys(STONES)], bg: ['背景', 200, Object.keys(BGS)], gskin: ['哥布林膚色', 200, Object.keys(GSKIN)] };
 const CNAME = { red: '赤紅', rose: '玫瑰', orange: '亮橙', blue: '深藍', coal: '炭黑', white: '雪白', jade: '翡翠', violet: '暮紫', sand: '沙色', pink: '粉紅', yellow: '鮮黃', sky: '天藍', ash: '灰白', wine: '酒紅', teal: '藍綠', ochre: '赭石', mauve: '藕紫', moss: '苔綠', clay: '陶土', brown: '深褐', maroon: '暗紅', navy: '海軍藍', forest: '森林綠', black: '純黑', green: '草綠', purple: '深紫', ice: '冰藍', lava: '熔岩', gold: '黃金', dusk: '暮紅', aqua: '湖水', plum: '梅紫', gray: '灰石' };
@@ -44,7 +44,8 @@ const DEN = [['fern', '蕨類', 80], ['mushroom', '蘑菇', 100], ['torch', '火
   ['web', '蜘蛛網', 80], ['bats', '蝙蝠群', 150], ['pennant', '彩旗串', 150], ['lantern', '吊燈籠', 200], ['skullwall', '骷髏壁燈', 250], ['painting', '龍的畫像', 300], ['window', '月光圓窗', 350], ['crest', '盾牌與雙劍', 400]];
 const MIS = [['m', '累積飛奔 3000 m', 3000], ['gob', '壓扁 60 隻哥布林', 60], ['smash', '撞毀 300 塊建材', 300], ['coin', '撿 300 枚金幣', 300], ['fire', '噴火 4 次', 4], ['boom', '引爆 12 個炸藥桶', 12]], PAY = 150;
 function today() { const d = new Date(), k = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); if (Save.d.day !== k) { Save.d.day = k; Save.d.prog = {}; Save.d.paid = {}; } const n = Math.floor((d - d.getTimezoneOffset() * 6e4) / 864e5); return [0, 1, 2].map(i => MIS[(n + i * 2) % 6]); }
-const lv = k => Save.d.up[k] || 0, pots = () => Save.d.pot ?? 1, num = n => n.toLocaleString('en-US');
+const lv = k => Math.min(Save.d.up[k] || 0, upMax(UPS.find(u => u.id === k))), dotted = () => !Save.d.nodot && (Save.d.tix || 0) >= SPIN, // 等級超過上限只算到上限，存檔裡的數字不改
+   pots = () => Save.d.pot ?? 1, num = n => n.toLocaleString('en-US');
 
 /* ---------- 畫面尺寸：橫向與原作同高，直向與原作同寬 ---------- */
 let S = 1, CX = 240, VW = 960, VH = 480, GY = 400, CEIL = 360, PW, PH;
@@ -379,13 +380,15 @@ function show(id) { for (const k of SCR) $(k).hidden = k !== id; $('hud').hidden
 function home() {
   mode = 'home'; Snd.music = 'home'; const ms = today();
   $('missions').innerHTML = '<li><b>每日任務</b><span>每項 ' + PAY + ' 金幣</span></li>' + ms.map(([k, n, max]) => { const v = Math.min(max, Math.floor(+Save.d.prog[k] || 0)); return `<li class="${v >= max ? 'fin' : ''}"><span>${n}</span><span>${v >= max ? '完成' : v + '/' + max}</span></li>`; }).join('');
-  $('shopBtn').classList.toggle('dot', (Save.d.tix || 0) >= SPIN); // 抽獎券夠抽一次時，商店亮紅點
+  $('shopBtn').classList.toggle('dot', dotted()); // 抽獎券夠抽一次時，商店亮紅點
 }
 /* ---------- 選項：聲音與成就 ---------- */
-let page = 'sound';
+let page = 'set';
+// 「更新」欄的內容，新的寫在最上面。彩蛋、隱藏成就和成就送的外觀不要寫進來
+const NEWS = ['新增「成就」', '新增「排行榜」', '新增「存檔碼」，換手機也能接著玩', '新增「抽獎」，用局內拿到的抽獎券轉轉盤', '新增「佈置」，自己擺放巢穴的家具', '新增「敵人」造型，可以幫哥布林換裝', '新增衝刺、火焰和護盾的造型', '新增「開局衝刺」'], SOON = ['季節活動', '寵物'];
 function opt() {
-  const d = Save.d; for (const b of $('optT').children) b.setAttribute('aria-pressed', b.dataset.k === page); $('optS').hidden = page !== 'sound'; $('optA').hidden = page !== 'ach';
-  $('muteBtn').setAttribute('aria-checked', !d.mute); $('muteBtn').querySelector('i').textContent = d.mute ? '關' : '開'; let got = 0, all = 0;
+  const d = Save.d; for (const b of $('optT').children) b.setAttribute('aria-pressed', b.dataset.k === page); $('optS').hidden = page !== 'set'; $('optA').hidden = page !== 'ach'; $('optN').hidden = page !== 'news'; const ul = (l, k) => `<ul class="${k}">` + l.map(t => `<li>${t}</li>`).join('') + '</ul>'; $('optN').innerHTML = '<h3>已更新內容</h3>' + ul(NEWS, '') + '<h3>預計更新內容</h3>' + ul(SOON, 'soon');
+  $('muteBtn').setAttribute('aria-checked', !d.mute); $('muteBtn').querySelector('i').textContent = d.mute ? '關' : '開'; $('dotBtn').setAttribute('aria-checked', !d.nodot); $('dotBtn').querySelector('i').textContent = d.nodot ? '關' : '開'; let got = 0, all = 0;
   const list = ACH.map((a, i) => (ACH[i - 1]?.t === a.t ? '' : `<h3>${a.t}</h3>`) + a.l.map(([n, name, tier]) => { const v = Math.min(n, Math.floor(d[a.k] || 0)), ok = v >= n, veil = a.hide && !ok; all++; got += ok; return `<div class="ach${ok ? ' got' : ''}"><canvas width="132" height="132"${veil ? '' : ` data-m="${a.k},${tier},${+ok}"`}></canvas><div><b>${veil ? '???' : name}</b><span>${a.hide ? (ok ? a.hide : '???') : `${a.do} ${num(n)} ${a.u}`}${ok && prize(a.k, n) ? `<br>獲得「${prize(a.k, n)}」` : ''}</span>${ok || a.hide ? '' : `<u><s style="width:${v / n * 100}%"></s></u>`}</div><em>${ok ? '達成' : a.hide ? '' : num(v) + '/' + num(n)}</em></div>`; }).join('')).join('');
   $('optA').innerHTML = `<p class="sum">已達成 <b>${got}</b> / ${all}</p>` + list; for (const c of $('optA').querySelectorAll('canvas')) { const [k, t, ok] = (c.dataset.m || ',0,0').split(','); medal(c, k, +t, +ok, !k); }
 }
@@ -427,7 +430,7 @@ function decode(t) {
   const c = get(); for (let i = 0; i < c * 8 && !bad; i++) { if (p + (i >> 3) >= a.length) bad = true; else if (a[p + (i >> 3)] >> (i & 7) & 1 && BOOK[i]) { const [k, v] = BOOK[i]; if (k === 'den') d.den[v] = 1; else d.own[k + '-' + v] = 1; } } p += c;
   list(i => { const b = BOOK[i]; if (b && b[0] !== 'den') d.wear[b[0]] = b[1]; }); list(den(k => { d.stow[k] = 1; })); list(den(k => { d.flip[k] = 1; })); for (let q = get(); q > 0 && !bad; q--) { const i = get(), x = z(get()), y = z(get()); den(k => { d.place[k] = [x, y]; })(i); }
   if (!bad && p < a.length) { let i = 0; list(v => { const k = EXTRA[i++]; if (k) d[k] = Math.min(v, 1e9); }); for (const k of ['heaven', 'revs']) d[k] = d[k] ? 1 : 0; }
-  if (bad || p !== a.length) return null; const now = Save.d; return Object.assign(d, { mute: now.mute, day: now.day, prog: now.prog, paid: now.paid }); // 每日任務和聲音跟著這支手機
+  if (bad || p !== a.length) return null; const now = Save.d; return Object.assign(d, { mute: now.mute, nodot: now.nodot, day: now.day, prog: now.prog, paid: now.paid }); // 每日任務和聲音跟著這支手機
 }
 const feat = d => ACH.reduce((s, a) => s + a.l.filter(([n]) => (d[a.k] || 0) >= n).length, 0);
 let found = null, askOpt = {}; const codeSay = (t, good) => { $('codeM').textContent = t; $('codeM').classList.toggle('good', !!good); };
@@ -452,19 +455,19 @@ function spin() { // 停在哪個角度是均勻隨機，所以中獎機率等�
   const p = WHEEL[i][0]; d.tix -= SPIN; if (p === 'pot') d.pot = pots() + 1; else { d.coins += p; d.total += p; } Save.write();
   spinning = true; hot = -1; $('wheelR').textContent = ''; wheelText(); const r0 = rot % TAU, r1 = Math.ceil(r0 / TAU) * TAU + (calm ? 1 : 6) * TAU - at / 100 * TAU, ms = calm ? 1200 : 4800, t0 = performance.now(); let peg = 0;
   const go = now => { const u = clamp((now - t0) / ms, 0, 1); rot = r0 + (r1 - r0) * (1 - (1 - u) ** 3.4); const q = Math.floor(rot / (TAU / 16)); if (q !== peg) { peg = q; Snd.play('peg'); }
-    if (u >= 1) { spinning = false; hot = i; $('wheelR').textContent = p === 'pot' ? '獲得 1 瓶復活藥水！' : `獲得 ${num(p)} 金幣！`; Snd.play('win'); $('shopC').textContent = num(d.coins); $('tabs').lastChild.classList.toggle('dot', d.tix >= SPIN); wheelText(); const end = now + 2600, glowing = n => { if (!wheelOn() || spinning || hot < 0) return; wheelDraw(); if (n < end) requestAnimationFrame(glowing); }; glowing(now); return; }
+    if (u >= 1) { spinning = false; hot = i; $('wheelR').textContent = p === 'pot' ? '獲得 1 瓶復活藥水！' : `獲得 ${num(p)} 金幣！`; Snd.play('win'); $('shopC').textContent = num(d.coins); $('tabs').lastChild.classList.toggle('dot', dotted()); wheelText(); const end = now + 2600, glowing = n => { if (!wheelOn() || spinning || hot < 0) return; wheelDraw(); if (n < end) requestAnimationFrame(glowing); }; glowing(now); return; }
     wheelDraw(); requestAnimationFrame(go); };
   requestAnimationFrame(go);
 }
 let tab = 'up';
 function shop() {
-  const d = Save.d; $('shopC').textContent = num(d.coins); $('tabs').innerHTML = [['up', '能力'], ['look', '外觀'], ['den', '巢穴'], ['foe', '敵人'], ['wheel', '轉盤']].map(([k, n]) => `<button data-tab="${k}" class="${k === 'wheel' && (d.tix || 0) >= SPIN ? 'dot' : ''}" aria-pressed="${k === tab}">${n}</button>`).join('');
+  const d = Save.d; $('shopC').textContent = num(d.coins); $('tabs').innerHTML = [['up', '能力'], ['look', '外觀'], ['den', '巢穴'], ['foe', '敵人'], ['wheel', '轉盤']].map(([k, n]) => `<button data-tab="${k}" class="${k === 'wheel' && dotted() ? 'dot' : ''}" aria-pressed="${k === tab}">${n}</button>`).join('');
   if (tab === 'wheel') { $('items').innerHTML = '<div id="wheel"><canvas id="wheelC" width="620" height="640"></canvas><p id="wheelR" aria-live="polite"></p><p id="wheelT"></p><button id="spin" class="big"></button></div>'; return wheel(); }
   const card = (n, p, head, act, off, on, ic) => `<button class="item${on ? ' eq' : ''}" data-act="${act}" ${off ? 'disabled' : ''}><b>${head}</b><canvas width="200" height="120" data-ic="${ic}"></canvas><strong>${n}</strong><span>${p}</span></button>`, gold = c => `<i class="c"></i>${num(c)}`;
   const sw = s => { const [n, c, ks] = COLORS[s], src = { skin: k => SKINS[k][1], sec: k => SECS[k], stone: k => STONES[k][0], bg: k => BGS[k], gskin: k => GSKIN[k][0] }[s]; return `<div class="sw"><p>${n}<span>${gold(c)}</span></p><div>` + ks.map(k => { const own = k === FREE[s] || d.own[s + '-' + k]; return `<button data-act="col:${s}:${k}" aria-label="${n} ${CNAME[k]}${own ? '' : ' ' + c + ' 金幣'}" aria-pressed="${d.wear[s] === k}" class="${own ? 'own' : ''}" style="background:${src(k)}"></button>`; }).join('') + '</div></div>'; };
   const wares = SL => SL.map(([sl, tt]) => `<h3>${tt}</h3><div class="grid">` + LOOKS.filter(l => l[0] === sl && won(l)).map(([s, k, n, c]) => { const own = !c || d.own[s + '-' + k], on = (d.wear[s] || 'none') === k; return card(n, '', on ? '使用中' : own ? '已擁有' : gold(c), `look:${s}:${k}`, 0, on, `look-${s}-${k}`); }).join('') + '</div>').join('');
   const prev = id => `<canvas id="${id}" width="640" height="260"></canvas>`;
-  $('items').innerHTML = tab === 'up' ? '<div class="grid">' + card('復活藥水', `庫存 ${pots()} 瓶`, gold(POT), 'pot', 0, 0, 'pot') + UPS.map(u => { const l = lv(u.id), m = upMax(u), c = upCost(u, l); return card(u.n, l > m ? `已多 ${l} 顆心` : `${u.p} ${l}/${m}`, l >= m ? '滿級' : gold(c), 'up:' + u.id, l >= m, l >= m, 'up-' + u.id); }).join('') + '</div>' + wares(SLOTS.pow)
+  $('items').innerHTML = tab === 'up' ? '<div class="grid">' + card('復活藥水', `庫存 ${pots()} 瓶`, gold(POT), 'pot', 0, 0, 'pot') + UPS.map(u => { const l = lv(u.id), m = upMax(u), c = upCost(u, l); return card(u.n, `${u.p} ${l}/${m}`, l >= m ? '滿級' : gold(c), 'up:' + u.id, l >= m, l >= m, 'up-' + u.id); }).join('') + '</div>' + wares(SLOTS.pow)
     : SLOTS[tab] ? prev('pv') + (tab === 'foe' ? sw('gskin') : sw('skin') + sw('sec')) + wares(SLOTS[tab])
     : prev('pv') + sw('stone') + sw('bg') + [['地上擺飾', k => !WALL.has(k)], ['牆面與吊掛', k => WALL.has(k)]].map(([tt, f]) => `<h3>${tt}</h3><div class="grid">` + DEN.filter(q => f(q[0])).map(([k, n, c]) => card(n, '', d.den[k] ? (d.stow[k] ? '收起中' : '已擺放') : gold(c), 'den:' + k, d.den[k], d.den[k], 'den-' + k)).join('') + '</div>').join('');
   for (const q of $('items').querySelectorAll('[data-ic]')) { const c = q.getContext('2d'), [a, b, e] = q.dataset.ic.split('-'); c.translate(100, 64); c.scale(1.5, 1.5);
@@ -504,7 +507,7 @@ $('shop').addEventListener('click', e => {
 });
 const on = (id, f) => $(id).addEventListener('click', () => { Snd.init(); f(); });
 on('buyOk', () => { const a = want; shut(); if (a) settle(a); }); on('buyNo', shut); on('dash', dash); on('play', start); on('again', start); on('shopBtn', () => { back = 'home'; show('shop'); }); on('shopX', () => { shut(); show(back); }); on('overHome', () => show('home')); on('codeBtn', () => show('code')); on('codeX', () => show('home')); on('codeCopy', codeCopy); on('codeGo', codeCheck); on('codeNo', () => { const o = askOpt; codeAsk(null); o.cancel?.(); }); on('codeYes', codeUse); on('revBtn', revive); on('revX', finish);
-on('muteBtn', () => { Save.d.mute = !Save.d.mute; if (!Save.d.mute) { Snd.shut(); Snd.init(); } Snd.mute(Save.d.mute); Save.write(); opt(); }); on('optBtn', () => { page = 'sound'; show('opt'); }); on('optX', () => show('home')); $('optT').addEventListener('click', e => { if (e.target.dataset.k) { page = e.target.dataset.k; opt(); $('optB').scrollTop = 0; } });
+on('muteBtn', () => { Save.d.mute = !Save.d.mute; if (!Save.d.mute) { Snd.shut(); Snd.init(); } Snd.mute(Save.d.mute); Save.write(); opt(); }); on('dotBtn', () => { Save.d.nodot = !Save.d.nodot; Save.write(); opt(); }); on('optBtn', () => { page = 'set'; show('opt'); }); on('optX', () => show('home')); $('optT').addEventListener('click', e => { if (e.target.dataset.k) { page = e.target.dataset.k; opt(); $('optB').scrollTop = 0; } });
 /* ---------- 佈置巢穴 ---------- */
 let sel = null, grab = null; const owned = () => Object.keys(SPOTS).filter(k => Save.d.den[k]);
 function tray() {
