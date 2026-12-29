@@ -464,7 +464,7 @@ $('shop').addEventListener('click', e => {
 });
 const on = (id, f) => $(id).addEventListener('click', () => { Snd.init(); f(); });
 on('buyOk', () => { const a = want; shut(); if (a) settle(a); }); on('buyNo', shut); on('dash', dash); on('play', start); on('again', start); on('shopBtn', () => { back = 'home'; show('shop'); }); on('shopX', () => { shut(); show(back); }); on('overHome', () => show('home')); on('codeBtn', () => show('code')); on('codeX', () => show('home')); on('codeCopy', codeCopy); on('codeGo', codeCheck); on('codeNo', () => { const o = askOpt; codeAsk(null); o.cancel?.(); }); on('codeYes', codeUse); on('revBtn', revive); on('revX', finish);
-on('muteBtn', () => { Save.d.mute = !Save.d.mute; Snd.mute(Save.d.mute); Save.write(); home(); });
+on('muteBtn', () => { Save.d.mute = !Save.d.mute; if (!Save.d.mute) { Snd.shut(); Snd.init(); } Snd.mute(Save.d.mute); Save.write(); home(); });
 /* ---------- 佈置巢穴 ---------- */
 let sel = null, grab = null; const owned = () => Object.keys(SPOTS).filter(k => Save.d.den[k]);
 function tray() {
@@ -490,8 +490,8 @@ on('edFlip', () => { const d = Save.d; if (!sel) return; if (d.flip[sel]) delete
 const pause = () => { if (mode === 'run') { mode = 'pause'; hold = false; show('paused'); } }; on('pauseBtn', pause); on('resume', () => { mode = 'run'; show('hud'); }); on('quit', finish);
 let pid = null; cv.addEventListener('pointerdown', e => { e.preventDefault(); pid = e.pointerId; mode === 'edit' ? pickUp(e) : mode === 'home' ? poke(e) : press(); }); addEventListener('pointermove', e => { if (mode === 'edit' && e.pointerId === pid) dragTo(e); }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerId === pid) { hold = false; pid = null; if (grab) { grab = null; Save.write(); } } });
 document.addEventListener('touchstart', e => { if (e.target === cv) e.preventDefault(); }, { passive: false }); document.addEventListener('contextmenu', e => { if (e.target.tagName !== 'TEXTAREA') e.preventDefault(); });
-addEventListener('keydown', e => { if (e.repeat || !['run', 'pause'].includes(mode)) return; if (mode === 'run' && (e.code === 'Space' || e.code === 'ArrowUp')) { e.preventDefault(); press(); } if (e.code === 'KeyP') mode === 'pause' ? $('resume').click() : pause(); }); for (const n of ['touchend', 'pointerup', 'keydown']) addEventListener(n, () => { if (!Snd.ac || Snd.ac.state !== 'running') Snd.init(); }); /* 手機要先碰一下畫面才准出聲 */ addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'ArrowUp') hold = false; });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); Snd.ac?.suspend(); } else Snd.ac?.resume(); });
+addEventListener('keydown', e => { if (e.repeat || !['run', 'pause'].includes(mode)) return; if (mode === 'run' && (e.code === 'Space' || e.code === 'ArrowUp')) { e.preventDefault(); press(); } if (e.code === 'KeyP') mode === 'pause' ? $('resume').click() : pause(); }); for (const n of ['touchend', 'pointerup', 'keydown']) addEventListener(n, () => { if (!Snd.ac || Snd.bad || Snd.ac.state !== 'running') Snd.init(); }); /* 手機要先碰一下畫面才准出聲 */ addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'ArrowUp') hold = false; });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); Snd.keep = true; Snd.shut(); } });
 
 let last = 0, acc = 0, slow = { n: 0, t: 0, base: 0, off: false };
 function pacing(dt) { // 連續掉格就降一點解析度；降了沒有變順就還原，不再嘗試

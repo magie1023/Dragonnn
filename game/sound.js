@@ -1,10 +1,15 @@
 // 全部用 WebAudio 合成，沒有外部音檔
 const Snd = {
   ac: null, out: null, noise: null, next: 0, step: 0, music: false,
-  init() {
-    if (this.ac) { this.ac.resume(); return; }
+  // iPhone 的 Safari 離開再回來後，舊的音訊常常救不回來（resume 沒反應，或顯示播放中卻沒聲音），所以離開時直接關掉，回來點第一下再開新的
+  shut() { const ac = this.ac; if (!ac) return; this.ac = this.out = this.bus = null; this.on = this.bad = false; this.next = 0; this.last = {}; ac.onstatechange = null; try { ac.close()?.catch(() => {}); } catch {} },
+  bad: false, seen: 0, check: 0,
+  init() { // 每次點擊都會呼叫；一定要在點擊當下執行，手機才准出聲
+    if (this.ac && (this.bad || this.ac.state === 'interrupted' || this.ac.state === 'closed')) this.shut();
+    if (!this.check) { const ac = this.ac; if (ac) this.seen = ac.currentTime; this.check = setTimeout(() => { this.check = 0; if (ac && ac === this.ac && !document.hidden && (ac.state !== 'running' || ac.currentTime === this.seen)) this.bad = true; }, 700); } // 點了還是沒動靜，下一次點擊就重開
+    if (this.ac) { if (this.ac.state !== 'running') this.ac.resume()?.catch(() => {}); return; }
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
-    const ac = this.ac = new A();
+    const ac = this.ac = new A(); ac.onstatechange = () => { if (ac === this.ac && ac.state === 'interrupted') this.bad = true; }; if (ac.state !== 'running') ac.resume()?.catch(() => {});
     this.out = ac.createGain(); this.out.gain.value = Save.d.mute ? 0 : .5; const lim = ac.createDynamicsCompressor(); this.out.connect(lim).connect(ac.destination);
     const b = this.noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = b.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -76,9 +81,9 @@ const Snd = {
   },
   lull() {
     const ac = this.ac, now = ac.currentTime, e = 60 / 92 / 2;
-    if (!this.bus) { const b = this.bus = ac.createGain(), d = ac.createDelay(1), w = ac.createGain(), lp = ac.createBiquadFilter(); b.gain.value = 0; d.delayTime.value = e * 1.5; w.gain.value = .3; lp.frequency.value = 1900; b.connect(this.out); b.connect(d); d.connect(lp).connect(w).connect(this.out); w.connect(d);
+    if (!this.bus) { this.held = this.pos > 0 && this.keep; this.keep = false; const b = this.bus = ac.createGain(), d = ac.createDelay(1), w = ac.createGain(), lp = ac.createBiquadFilter(); b.gain.value = 0; d.delayTime.value = e * 1.5; w.gain.value = .3; lp.frequency.value = 1900; b.connect(this.out); b.connect(d); d.connect(lp).connect(w).connect(this.out); w.connect(d);
       const S = this.song = Array.from({ length: 128 }, () => 0); let p = 0; for (const [m, n] of this.TUNE) { if (m) S[p] = [m, n]; p += n; } }
-    if (!this.on) { this.on = true; this.pos = 0; this.next = now + .12; this.bus.gain.cancelScheduledValues(now); this.bus.gain.setValueAtTime(0, now); this.bus.gain.linearRampToValueAtTime(1.4, now + 1.2); }
+    if (!this.on) { this.on = true; if (!this.held) this.pos = 0; this.held = false; this.next = now + .12; this.bus.gain.cancelScheduledValues(now); this.bus.gain.setValueAtTime(0, now); this.bus.gain.linearRampToValueAtTime(1.4, now + 1.2); }
     if (this.next < now) this.next = now + .05;
     while (this.next < now + .4) {
       const at = this.next - now, i = this.pos % 128, [r, th] = this.BARS[i >> 3], k = i % 8, lift = r < 38 ? 24 : 12, n = this.song[i];
