@@ -109,8 +109,8 @@ function socket(c, k, [x, y, w, a]) { // 皮膚沿著角根隆起
   const e = (p, q) => { c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.ellipse(0, 3.2, w, 4.4, 0, p, q); c.restore(); };
   c.fillStyle = vg(c, -18, 10, k[0], k[1]); e(0, TAU); c.fill(); c.strokeStyle = k[2]; c.lineWidth = 1.7; c.lineCap = 'round'; e(Math.PI * 1.02, TAU * .99); c.stroke();
 }
-function horn(c, k, far, cols) {
-  c.save(); if (far) c.translate(9, -2);
+function horn(c, k, far, cols, z = 1) { // z 只有頭像會用：以角根為中心縮小，讓長角放得進框裡
+  c.save(); if (far) c.translate(9, -2); if (z !== 1) { c.translate(0, -8); c.scale(z, z); c.translate(0, 8); }
   if (HORN[k]) HORN[k](c, far); else { const H = HORNS[k] || HORNS.bone; tube(c, root(far, [[0, -8, 5.8], [-9, -15.5, 5.6], [-20, -19, 4.4], [-30, -18.5, 2.8], [-39, -15, .7]]), far ? H[1] : vg(c, -26, -9, ...H), INK); }
   c.restore(); const S = SOCKET[k] || (HORN[k] ? null : SOCKET.bone); if (!far && S) socket(c, cols, S);
 }
@@ -202,7 +202,7 @@ function headFast(c, o) { const L = o.look, j = Math.round(Math.min(1.2, o.jaw |
 function head(c, o) {
   const k = skin(o), j = o.jaw || 0, hat = SIDE[o.look.hat], helm = o.look.hat === 'viking' || o.magnet;
   const mice = o.look.hat === 'mouse' && !o.magnet, solo = o.look.horn === 'unicorn'; if (mice && solo) mouseEar(c, 9.6, -14, 6.8, 10.8, .04, true); // 獨角獸角長在額頭正中，遠側耳朵要在它後面、往後讓開
-  if (!helm) horn(c, o.look.horn, true); if (mice && !solo) mouseEar(c, 14.5, -11.5, 6.8, 10.8, .12, true);
+  if (!helm) horn(c, o.look.horn, true, k, o.hz); if (mice && !solo) mouseEar(c, 14.5, -11.5, 6.8, 10.8, .12, true);
   c.save(); c.translate(0, 5); c.rotate(j * .55);
   shapeC(c, k[1], c => { c.moveTo(-8, 0); c.lineTo(37, 1); c.quadraticCurveTo(38, 7, 28, 8); c.quadraticCurveTo(8, 13, -8, 8); c.closePath(); }, k[2]);
   if (j > .15) { shapeC(c, '#5a0d12', poly(6, 0, 34, 1, 30, 4, 6, 5), INK, 0); for (const x of [17, 25, 33]) shapeC(c, '#fff', poly(x - 2.5, 2, x + 2.5, 2, x, -5), INK, .6); }
@@ -223,9 +223,9 @@ function head(c, o) {
   else { shapeC(c, o.rage ? '#ffec6a' : '#fff', ell(12, -8, 5.4, 4.8), INK, 1.2); c.fillStyle = INK; c.beginPath(); c.arc(14, -7.4, 2, 0, TAU); c.fill(); }
   if (M === 'fury') shapeC(c, k[1], c => { c.moveTo(-1, -19.5); c.lineTo(8, -20.5); c.lineTo(24, -9.5); c.lineTo(21.5, -4.6); c.lineTo(3, -13); c.closePath(); }, k[2], 1.5); else if (M === 'hurt') shapeC(c, k[1], poly(3, -13.5, 20, -15, 19, -18.5, 4, -17), k[2], 1.2); else if (M === 'joy') shapeC(c, k[1], c => { c.moveTo(3, -15); c.quadraticCurveTo(12, -20, 21, -14); c.lineTo(20, -17.5); c.quadraticCurveTo(12, -23.5, 4, -18.5); c.closePath(); }, k[2], 1.2); else shapeC(c, k[1], poly(2, -15, 21, -9.5, 20, -13, 7, -20), k[2], 1.2);
   // 前後順序：遠側角、頭、帽子、近側角。角的位置和形狀都不要為了帽子改；老鼠耳朵另外分層
-  if (!helm && solo) horn(c, 'unicorn', false, k); // 獨角獸角只有一根，算遠側角，在帽子後面
+  if (!helm && solo) horn(c, 'unicorn', false, k, o.hz); // 獨角獸角只有一根，算遠側角，在帽子後面
   if (hat && !mice && !o.magnet) { c.save(); if (o.look.hat === 'afro' && o.look.horn === 'ram') c.translate(4, -2.5); wearHat(c, o.look.hat, hat, o.t); c.restore(); }
-  if (!helm && !solo) horn(c, o.look.horn, false, k); if (mice) { if (o.look.horn !== 'ram') mouseBand(c); wearHat(c, 'mouse', hat); } // 羊卷角垂在臉側，髮箍會被它遮住，所以不畫
+  if (!helm && !solo) horn(c, o.look.horn, false, k, o.hz); if (mice) { if (o.look.horn !== 'ram') mouseBand(c); wearHat(c, 'mouse', hat); } // 羊卷角垂在臉側，髮箍會被它遮住，所以不畫
 }
 // 尾巴裝飾：原點在尾尖，-x 是尾巴往後的方向；需要垂下或飄起的先用 -r 轉回水平
 const stream = (c, y0, len, w, t, f, k) => { const P = [], n = 9; for (let i = 0; i <= n; i++) { const u = i / n; P.push([-u * len, y0 * (1 + u * 1.4) + Math.sin(t * 9 - u * 6.5 + y0) * u * 8]); } shapeC(c, f, c => { P.forEach(([x, y], i) => i ? c.lineTo(x, y - w * (1 - i / n * .35)) : c.moveTo(x, y - w)); const [ex, ey] = P[n]; c.lineTo(ex + 6, ey); for (let i = n; i >= 0; i--) c.lineTo(P[i][0], P[i][1] + w * (1 - i / n * .35)); c.closePath(); }, k, 1.3); };
@@ -474,17 +474,19 @@ function icon(c, k, t) { // 卷軸開出的道具
 function potion(c) { for (const s of [-1, 1]) { c.save(); c.scale(s, 1); shapeC(c, '#fff', c => { c.moveTo(16, 2); c.quadraticCurveTo(26, -26, 50, -26); c.quadraticCurveTo(46, -14, 42, -12); c.quadraticCurveTo(38, 0, 32, 0); c.quadraticCurveTo(26, 10, 16, 8); }, '#8890a8', 2); c.restore(); } shapeC(c, 'rgba(255,255,255,.75)', ell(0, 10, 27, 26), '#6b6f7c', 2.5); shapeC(c, '#ff3b2a', c => { c.arc(0, 10, 23, -.25, Math.PI + .25); c.closePath(); }, INK, 0); shapeC(c, '#e8e8ee', c => c.rect(-9, -26, 18, 13), '#6b6f7c', 2); shapeC(c, '#b9793a', c => c.roundRect(-11, -36, 22, 12, 4), INK, 2); shapeC(c, '#fff', c => { c.moveTo(0, 24); c.bezierCurveTo(-22, 6, -8, -6, 0, 5); c.bezierCurveTo(8, -6, 22, 6, 0, 24); }, INK, 0); }
 
 // 成就徽章：圓底看稀有度（0 銅、1 銀、2 金、3 彩色），沒達成是灰底剪影，隱藏的只畫問號
-// 排行榜頭像，以 110 單位見方來畫：副色外框、巢穴岩石底、龍頭；帽子掛在左上角，尾巴從右下角翹起來
+// 排行榜頭像，以 110 單位見方來畫：副色外框、巢穴岩石底、龍頭（長角可以伸出框外）；帽子掛在左上角，龍爪在左下角，尾巴從右下角翹起來
 function avatar(cv, L) {
-  const c = cv.getContext('2d'), z = cv.width / 110, o = { look: { ...L, hat: 'none' }, t: .3, jaw: 0 }, k = skin(o), s = sec(o), st = STONES[L.stone] || STONES.teal, box = c => c.roundRect(13, 17, 80, 80, 7); c.setTransform(z, 0, 0, z, 0, 0); c.clearRect(0, 0, 110, 110);
+  const c = cv.getContext('2d'), z = cv.width / 110, o = { look: { ...L, hat: 'none' }, t: .3, jaw: 0, hz: { demon: .8, antler: .76, bull: .9, ram: .88, bone: .9, gold: .9, flame: .9 }[L.horn] }, k = skin(o), s = sec(o), st = STONES[L.stone] || STONES.teal, box = c => c.roundRect(13, 17, 80, 80, 7); c.setTransform(z, 0, 0, z, 0, 0); c.clearRect(0, 0, 110, 110);
   c.save(); c.beginPath(); box(c); c.fillStyle = vg(c, 17, 97, ...st); c.fill(); c.clip();
   c.strokeStyle = st[1]; c.globalAlpha = .55; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); for (const [x, y, r] of [[72, 34, 17], [94, 60, 15], [30, 46, 14], [60, 90, 20]]) { c.moveTo(x + r, y); c.arc(x, y, r, 0, -Math.PI * .8, true); } c.stroke(); c.globalAlpha = 1;
-  c.translate(41, 61); c.scale(.93, .93); hide(c, [[-66, 78, 26], [-46, 48, 23], [-26, 18, 17], [-6, 0, 11.5]], k, s, 0); head(c, o); c.restore();
-  const rim = () => { for (const [q, w] of [[INK, 7.4], [s, 4.6]]) { c.strokeStyle = q; c.lineWidth = w; c.beginPath(); box(c); c.stroke(); } }; rim();
+  const pose = () => { c.translate(42, 58); c.scale(1.07, 1.07); }; pose(); hide(c, [[-54, 74, 26], [-38, 46, 23], [-22, 18, 17], [-5, 0, 11.5]], k, s, 0); c.restore();
+  const rim = () => { for (const [q, w] of [[INK, 7.4], [s, 4.6]]) { c.strokeStyle = q; c.lineWidth = w; c.beginPath(); box(c); c.stroke(); } }; rim(); c.save(); pose(); head(c, o); c.restore();
   // 尾巴根從下框後面伸出來，尾端越過右框往上翹；會垂下來的裝飾翻到外側，太寬的縮小，才不會蓋住臉
-  const m = L.tail, out = ['bell', 'lamp', 'balloon'].includes(m), q = { scorpion: .8, peacock: .7, fin: .78, bow: .85, balloon: .8 }[m] || 1, tip = () => { c.save(); if (m === 'bell') c.translate(10, -3); if (m === 'bow') c.translate(3, 0); if (m === 'balloon' || m === 'lamp') c.translate(-4, 0); c.scale(out ? -q : q, q); if (m === 'scorpion') c.rotate(-.55); tailTip(c, o, 0, 0, Math.PI / 2); c.restore(); };
-  c.save(); c.translate(95, 75); c.scale(.62, .62); if (!out) tip(); c.save(); c.beginPath(); c.rect(-90, -20, 130, 55); c.clip(); hide(c, [[0, -4, 2.6], [-1, 6, 4.6], [-10, 15, 6.6], [-26, 22, 9], [-42, 36, 12]], k, s, 9); c.restore(); if (out) tip(); c.restore();
+  const m = L.tail, out = ['bell', 'lamp', 'balloon'].includes(m), q = { scorpion: .8, peacock: .7, fin: .78, bow: .85, balloon: .8 }[m] || 1, tip = () => { c.save(); if (m === 'bell') c.translate(10, -3); if (m === 'bow') c.translate(3, 0); if (m === 'peacock') c.translate(-4, 0); if (m === 'balloon' || m === 'lamp') c.translate(-4, 0); c.scale(out ? -q : q, q); if (m === 'scorpion') c.rotate(-.55); tailTip(c, o, 0, 0, Math.PI / 2); c.restore(); };
+  c.save(); c.translate(96, 76); c.scale(.62, .62); if (!out) tip(); c.save(); c.beginPath(); c.rect(-90, -20, 130, 55); c.clip(); hide(c, [[0, -4, 2.6], [-1, 6, 4.6], [-10, 15, 6.6], [-26, 22, 9], [-42, 36, 12]], k, s, 9); c.restore(); if (out) tip(); c.restore();
   for (const [q, w] of [[INK, 7.4], [s, 4.6]]) { c.strokeStyle = q; c.lineWidth = w; c.lineCap = 'butt'; c.beginPath(); c.moveTo(24, 97); c.lineTo(82, 97); c.stroke(); }
+  // 龍爪：小腿朝上、腳尖朝左，像踩在左下框角
+  const F = CLAWS[L.claw] || CLAWS.bone, big = { jester: .74, saber: .8, crystal: .88 }[L.claw] || .98, shin = () => limb(c, [-2, -23], [-1, -5], 6.4, 4.6, k[1], k[2]); c.save(); c.translate(L.claw === 'jester' ? 30 : 27, L.claw === 'roller' ? 97 : 100); c.scale(-big, big); shin(); paw(c, 0, 0, 0, k, F, 1, [-1.5, -17]); c.restore();
   const h = SIDE[L.hat]; if (h) { c.save(); c.translate({ santa: 31, afro: 26, wizard: 33 }[L.hat] || 23, L.hat === 'halo' ? 20 : 27); c.rotate(-.3); c.scale(.64, .64); if (L.hat === 'mouse') { c.scale(1.15, 1.15); mouseEar(c, 13, -3, 6.8, 10.8, .3, true); for (const [q, w] of [['#45454d', 6], ['#a0a0a7', 3.4]]) { c.strokeStyle = q; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.ellipse(1, 9, 17, 14, 0, Math.PI * 1.02, TAU * .99); c.stroke(); } mouseEar(c, -8, -2, 9.2, 12.8, -.25); } else h(c, .3); c.restore(); }
 }
 const TIER = [['#ffd9b0', '#d08a4a', '#8a4a1c', '#5e2f10'], ['#ffffff', '#c3ccd8', '#8490a2', '#4f5968'], ['#fff6b8', '#ffc928', '#dd930a', '#8f5606'], ['#fff', '#fff', '#fff', '#5a3a8a']];

@@ -482,7 +482,7 @@ async function gift() {
 }
 /* ---------- 頭像 ---------- */
 // 排行榜頭像要用的造型，寫成一串，例如 red.sand.bone.none.spade.orange.teal；新的項目只能往後加。認不得的就用預設
-const FACE = ['skin', 'sec', 'horn', 'hat', 'tail', 'blaze', 'stone'], faces = new Map(), myFace = () => FACE.map(k => Save.d.wear[k] || fresh().wear[k]).join('.');
+const FACE = ['skin', 'sec', 'horn', 'hat', 'tail', 'blaze', 'stone', 'claw'], faces = new Map(), myFace = () => FACE.map(k => Save.d.wear[k] || fresh().wear[k]).join('.');
 function face(t) { // 回傳畫好的畫布，同樣的造型只畫一次
   const v = String(t || '').split('.'), w = fresh().wear; FACE.forEach((k, i) => { if (PAGE[k + '-' + v[i]] != null) w[k] = v[i]; }); const key = FACE.map(k => w[k]).join('.'); let s = faces.get(key); if (!s) { if (faces.size > 60) faces.clear(); s = document.createElement('canvas'); s.width = s.height = 180; avatar(s, w); faces.set(key, s); }
   const c = document.createElement('canvas'); c.width = c.height = 180; c.getContext('2d').drawImage(s, 0, 0); return c;
