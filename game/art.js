@@ -114,6 +114,17 @@ function horn(c, k, far, cols) {
   if (HORN[k]) HORN[k](c, far); else { const H = HORNS[k] || HORNS.bone; tube(c, root(far, [[0, -8, 5.8], [-9, -15.5, 5.6], [-20, -19, 4.4], [-30, -18.5, 2.8], [-39, -15, .7]]), far ? H[1] : vg(c, -26, -9, ...H), INK); }
   c.restore(); const S = SOCKET[k] || (HORN[k] ? null : SOCKET.bone); if (!far && S) socket(c, cols, S);
 }
+// 老鼠耳朵：側面看，耳面朝前，所以壓成窄橢圓，粉紅耳心偏前，後緣露出絨布的厚度。(x, y) 是耳根
+function mouseEar(c, x, y, a, b, r, far) {
+  const L = '#45454d', G = far ? ['#94949b', '#707078', '#5c5c64'] : ['#c9c9ce', '#98989f', '#7b7b83'], P = far ? ['#d879a4', '#b9587f'] : ['#ffa8d0', '#f56fae'];
+  c.save(); c.translate(x, y); c.rotate(r); c.translate(0, -b * .9);
+  shapeC(c, G[2], c => { c.ellipse(-a * .42, .4, a * .92, b * .97, 0, 0, TAU); }, L, 1.7); shapeC(c, vg(c, -b, b, G[0], G[1]), ell(0, 0, a, b), L, 1.5);
+  shapeC(c, vg(c, -b * .6, b * .8, ...P), ell(a * .2, b * .08, a * .6, b * .68), far ? '#8f3f63' : '#c94a86', 1); if (!far) { c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1.2; c.lineCap = 'round'; c.beginPath(); c.ellipse(0, 0, a * .84, b * .87, 0, Math.PI * 1.08, Math.PI * 1.45); c.stroke(); }
+  c.restore();
+}
+function mouseBand(c) { // 髮箍左右向橫跨頭頂，側面只看到一條窄弧，從頭頂繞到眼睛後方
+  c.lineCap = 'round'; for (const [k, w] of [['#45454d', 6], ['#a0a0a7', 3.4]]) { c.strokeStyle = k; c.lineWidth = w; c.beginPath(); c.moveTo(7, -16.6); c.bezierCurveTo(1, -17, -1.6, -8, -.6, 4); c.stroke(); } c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 1; c.beginPath(); c.moveTo(4, -16); c.bezierCurveTo(1.4, -13, .2, -6, .4, 3); c.stroke();
+}
 // 帽子：原點在頭頂，朝右
 const HAT = {
   crown: c => { shapeC(c, vg(c, -24, 2, '#ffe98a', '#e09a0c'), poly(-14, 2, -17, -19, -8, -10, 0, -25, 8, -10, 17, -19, 14, 2)); for (const [x, k] of [[-8, '#e2281a'], [0, '#2f8fe0'], [8, '#e2281a']]) shapeC(c, k, ell(x, -3, 2.6, 2.8), INK, 1); for (const [x, y] of [[-17, -20], [0, -26], [17, -20]]) shapeC(c, '#fff1a8', ell(x, y, 2.6, 2.6), INK, 1); },
@@ -129,22 +140,19 @@ const HAT = {
     const puff = (z, q, k) => { c.fillStyle = k; const X = P.map(([x, y]) => [x * z, -7 + (y + 7) * z]); c.beginPath(); X.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); for (const [x, y] of X) { c.moveTo(x + q, y); c.arc(x, y, q, 0, TAU); } c.fill(); };
     puff(1, 7.4, '#7a120a'); ['#e8321c', '#ff9a1a', '#ffe02a', '#3fc43a', '#2f8fe8', '#9a4ae0'].forEach((k, i) => puff(1 - i * .165, 6 - i * .65, k));
   },
-  mouse: c => { // 老鼠耳朵髮箍：灰絨圓耳、粉紅耳心
-    for (const [x, r, a] of [[17, 13, .5], [-14, 15.5, -.5]]) { c.save(); c.translate(x, -20); shapeC(c, vg(c, -r, r, '#c2c2c6', '#8e8e94'), ell(0, 0, r, r), '#4c4c54', 1.8); c.rotate(a); shapeC(c, vg(c, -r * .7, r * .7, '#ff9ccb', '#ff78b4'), ell(0, r * .1, r * .62, r * .68), '#d4558f', 1); c.restore(); }
-    for (const [k, w] of [['#4c4c54', 8.4], ['#a3a3a9', 5.4]]) { c.strokeStyle = k; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(-17, 3); c.quadraticCurveTo(0, -15, 17, 3); c.stroke(); } c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(-13, -1.5); c.quadraticCurveTo(0, -11.5, 13, -1.5); c.stroke();
-  },
+  mouse: c => mouseEar(c, 3, -15.5, 9.2, 12.8, -.1), // 近側耳朵；遠側耳朵和髮箍在 head 裡分層畫
   halo: c => { for (const [k, w] of [['rgba(255,240,170,.3)', 15], ['rgba(255,226,120,.45)', 10], ['#a86a08', 6.4], ['#ffd84a', 4.2], ['#fff6c8', 1.4]]) { c.strokeStyle = k; c.lineWidth = w; c.beginPath(); c.ellipse(0, 0, 20, 6, 0, 0, TAU); c.stroke(); } }, // 浮在頭上，不碰頭皮
   tophat: c => { shapeC(c, vg(c, -38, 0, '#4a4a58', '#15151d'), c => { c.moveTo(-13, 0); c.lineTo(-16, -36); c.quadraticCurveTo(0, -41, 16, -36); c.lineTo(13, 0); c.closePath(); }); c.fillStyle = '#c9281a'; c.fillRect(-13.2, -9, 26.5, 7); shapeC(c, '#24242e', ell(0, 1, 24, 4.6)); }
 };
 // 每頂帽子的戴法：x、y、傾斜、大小（頭頂輪廓由後往前上斜，帽緣要壓進頭皮）
-const WEAR = { crown: [-1.5, -12.5, -.3, .78], wizard: [-1, -12.6, -.27, .86], pirate: [-1, -10.5, -.24, .84], viking: [-1.5, -11, -.28, .92], cowboy: [-1, -14.5, -.24, .82], chef: [-2, -12, -.28, .84], santa: [-1.5, -11.5, -.27, .86], party: [-2.5, -12.5, -.3, .84], tophat: [-1.5, -12.8, -.27, .82], afro: [1, -13.5, -.2, .72], mouse: [-3, -11.5, -.24, .9], halo: [2, -46, -.14, 1] };
+const WEAR = { crown: [-1.5, -12.5, -.3, .78], wizard: [-1, -12.6, -.27, .86], pirate: [-1, -10.5, -.24, .84], viking: [-1.5, -11, -.28, .92], cowboy: [-1, -14.5, -.24, .82], chef: [-2, -12, -.28, .84], santa: [-1.5, -11.5, -.27, .86], party: [-2.5, -12.5, -.3, .84], tophat: [-1.5, -12.8, -.27, .82], afro: [1, -13.5, -.2, .72], mouse: [0, 0, 0, 1], halo: [2, -46, -.14, 1] };
 const wearHat = (c, k, f, t) => { const [x, y, a, z] = WEAR[k]; c.save(); c.translate(x, y); c.rotate(a); c.scale(z, z); f(c, t); c.restore(); };
 // 頭的細節最多，同樣表情與張嘴程度只畫一次，之後直接貼圖
 const heads = new Map();
 function headFast(c, o) { const L = o.look, j = Math.round(Math.min(1.2, o.jaw || 0) * 6) / 6, key = [L.skin, L.horn, L.hat, o.mood, j, !!o.rage, !!o.magnet, !!o.sleep].join(); let s = heads.get(key); if (!s) { if (heads.size > 44) heads.clear(); s = document.createElement('canvas'); s.width = 330; s.height = 350; const q = s.getContext('2d'); q.scale(2.5, 2.5); q.translate(64, 98); head(q, { ...o, jaw: j }); heads.set(key, s); } c.drawImage(s, -64, -98, 132, 140); }
 function head(c, o) {
   const k = skin(o), j = o.jaw || 0, hat = HAT[o.look.hat], helm = o.look.hat === 'viking' || o.magnet;
-  if (!helm) horn(c, o.look.horn, true);
+  if (!helm) horn(c, o.look.horn, true); const mice = o.look.hat === 'mouse' && !o.magnet; if (mice) mouseEar(c, 14.5, -11.5, 6.8, 10.8, .12, true);
   c.save(); c.translate(0, 5); c.rotate(j * .55);
   shapeC(c, k[1], c => { c.moveTo(-8, 0); c.lineTo(37, 1); c.quadraticCurveTo(38, 7, 28, 8); c.quadraticCurveTo(8, 13, -8, 8); c.closePath(); }, k[2]);
   if (j > .15) { shapeC(c, '#5a0d12', poly(6, 0, 34, 1, 30, 4, 6, 5), INK, 0); for (const x of [17, 25, 33]) shapeC(c, '#fff', poly(x - 2.5, 2, x + 2.5, 2, x, -5), INK, .6); }
@@ -165,7 +173,7 @@ function head(c, o) {
   else { shapeC(c, o.rage ? '#ffec6a' : '#fff', ell(12, -8, 5.4, 4.8), INK, 1.2); c.fillStyle = INK; c.beginPath(); c.arc(14, -7.4, 2, 0, TAU); c.fill(); }
   if (M === 'fury') shapeC(c, k[1], c => { c.moveTo(-1, -19.5); c.lineTo(8, -20.5); c.lineTo(24, -9.5); c.lineTo(21.5, -4.6); c.lineTo(3, -13); c.closePath(); }, k[2], 1.5); else if (M === 'hurt') shapeC(c, k[1], poly(3, -13.5, 20, -15, 19, -18.5, 4, -17), k[2], 1.2); else if (M === 'joy') shapeC(c, k[1], c => { c.moveTo(3, -15); c.quadraticCurveTo(12, -20, 21, -14); c.lineTo(20, -17.5); c.quadraticCurveTo(12, -23.5, 4, -18.5); c.closePath(); }, k[2], 1.2); else shapeC(c, k[1], poly(2, -15, 21, -9.5, 20, -13, 7, -20), k[2], 1.2);
   const wig = o.look.hat === 'afro' && !o.magnet; if (wig) { c.save(); if (o.look.horn === 'ram') c.translate(4, -2.5); wearHat(c, 'afro', hat); c.restore(); } // 爆炸頭夾在兩支角中間：遠側角在後、近側角整支擋在前面
-  if (!helm) horn(c, o.look.horn, false, k);
+  if (!helm) horn(c, o.look.horn, false, k); if (mice && o.look.horn !== 'ram') mouseBand(c); // 角的位置和圖層都不動；羊卷角垂在臉側，髮箍會被它遮住，所以不畫
   if (hat && !wig && !o.magnet) wearHat(c, o.look.hat, hat, o.t);
 }
 // 尾巴裝飾：原點在尾尖，-x 是尾巴往後的方向；需要垂下或飄起的先用 -r 轉回水平
