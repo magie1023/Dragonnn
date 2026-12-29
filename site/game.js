@@ -10,7 +10,7 @@ const UPS = [
 // 有寫 cost 的能力照表收費，買完就沒有了；其他的都是 5 級。以前買超過的只算到上限（lv）
 const upMax = u => u.cost?.length || 5, upCost = (u, l) => u.cost ? u.cost[l] : Math.round(120 * 1.8 ** l / 10) * 10, POT = 250;
 const COLORS = { skin: ['主色', 300, Object.keys(SKINS)], sec: ['副色', 200, Object.keys(SECS)], stone: ['岩石', 300, Object.keys(STONES)], bg: ['背景', 200, Object.keys(BGS)], gskin: ['哥布林膚色', 200, Object.keys(GSKIN)] };
-const CNAME = { red: '赤紅', rose: '玫瑰', orange: '亮橙', blue: '深藍', coal: '炭黑', white: '雪白', jade: '翡翠', violet: '暮紫', sand: '沙色', pink: '粉紅', yellow: '鮮黃', sky: '天藍', ash: '灰白', wine: '酒紅', teal: '藍綠', ochre: '赭石', mauve: '藕紫', moss: '苔綠', clay: '陶土', brown: '深褐', maroon: '暗紅', navy: '海軍藍', forest: '森林綠', black: '純黑', green: '草綠', purple: '深紫', ice: '冰藍', lava: '熔岩', gold: '黃金', dusk: '暮紅', aqua: '湖水', plum: '梅紫', gray: '灰石' };
+const CNAME = { red: '赤紅', rose: '玫瑰', orange: '亮橙', blue: '深藍', coal: '炭黑', white: '雪白', jade: '翡翠', violet: '暮紫', sand: '沙色', pink: '粉紅', yellow: '鮮黃', sky: '天藍', ash: '灰白', wine: '酒紅', teal: '藍綠', ochre: '赭石', mauve: '藕紫', moss: '苔綠', clay: '陶土', brown: '深褐', maroon: '暗紅', navy: '海軍藍', forest: '森林綠', black: '純黑', green: '草綠', purple: '深紫', ice: '冰藍', lava: '熔岩', gold: '黃金', dusk: '暮紅', aqua: '湖水', plum: '梅紫', gray: '灰石', lime: '萊姆綠', lilac: '丁香紫', mint: '薄荷' };
 // 成就：名稱和門檻都在這裡改，第三格是稀有度（0 銅、1 銀、2 金、3 彩色），圖案在 art.js 的 BADGE。達成與否直接從累計數字算出來，所以改門檻不用動存檔。hide 的在達成前顯示 ???
 const ACH = [
   { t: '單局飛行距離', k: 'far', u: 'm', do: '單局飛到', l: [[500, '起床氣', 0], [1000, '越飛越氣', 0], [2500, '氣鼠了！', 1], [5000, '全村的惡夢', 2]] },
@@ -387,22 +387,22 @@ function home() {
 }
 /* ---------- 選項：聲音與成就 ---------- */
 let page = 'set';
-// 「更新」欄的內容，新的寫在最上面，版本號接著往上加。彩蛋、隱藏成就和成就送的外觀不要寫進來
+// 「更新」欄的內容，新的寫在最上面，版本號接著往上加。只寫「新增」的內容，調整和修改不寫。彩蛋、隱藏成就和成就送的外觀不要寫進來
 const NEWS = [
-  ['v0.14', '龍巢範圍變大、燃燒尾巴會跟著火焰造型變色、龍吼能震破氣球'],
-  ['v0.13', '帽子重新繪製，新增「設置」和「更新」'],
+  ['v0.14', '新增更多龍的顏色'],
+  ['v0.13', '新增「設置」和「更新」'],
   ['v0.12', '新增「成就」'],
-  ['v0.11', '新增「排行榜」和雲端存檔'],
+  ['v0.11', '新增「排行榜」'],
   ['v0.10', '新增「存檔碼」，換手機也能接著玩'],
   ['v0.9', '新增「抽獎」，用局內拿到的抽獎券轉轉盤'],
   ['v0.8', '新增主畫面音樂，還有衝刺、火焰和護盾的造型'],
-  ['v0.7', '新增更多尾巴造型，點一下睡著的龍會有反應'],
+  ['v0.7', '新增更多尾巴造型'],
   ['v0.6', '新增「佈置」，自己擺放巢穴的家具'],
   ['v0.5', '新增「敵人」造型和更多建築'],
   ['v0.4', '新增「開局衝刺」、復活動畫和龍的表情'],
   ['v0.3', '新增「龍吼」道具，還有各種鞋子和爪子'],
   ['v0.2', '新增各種龍角和帽子'],
-  ['v0.1', '惡龍登場：飛行、噴火、升級能力、裝飾龍巢']], SOON = ['季節活動', '寵物'];
+  ['v0.1', '新增飛行、噴火、升級能力和裝飾龍巢']], SOON = ['季節活動', '寵物'];
 function opt() {
   const d = Save.d; for (const b of $('optT').children) b.setAttribute('aria-pressed', b.dataset.k === page); $('optS').hidden = page !== 'set'; $('optA').hidden = page !== 'ach'; $('optN').hidden = page !== 'news'; if (page === 'news') $('optN').innerHTML = '<h3>已更新內容</h3><dl class="box" tabindex="0">' + NEWS.map(([v, t]) => `<dt>${v}</dt><dd>${t}</dd>`).join('') + '</dl><h3>預計更新內容</h3><ul class="box soon">' + SOON.map(t => `<li>${t}</li>`).join('') + '</ul>';
   $('muteBtn').setAttribute('aria-checked', !d.mute); $('muteBtn').querySelector('i').textContent = d.mute ? '關' : '開'; $('dotBtn').setAttribute('aria-checked', !d.nodot); $('dotBtn').querySelector('i').textContent = d.nodot ? '關' : '開'; let got = 0, all = 0;
@@ -425,7 +425,7 @@ function finish() {
 /* ---------- 存檔碼 ----------
    格式：MD + 英文數字。內容是整份進度壓成的位元組，最後 3 個是檢查碼。物品用 BOOK 裡的順序編號，所以 BOOK 只能在最後面加新物品，不能插隊、改名或刪除，否則舊的存檔碼會對不上。商店加了新物品也要加進 BOOK（寫成新的一段，例如 " horn:new1,new2"）。
    讀回來時只收認得的物品，數字限制範圍，貼到壞掉或亂改的代碼也不會弄壞遊戲 */
-const BOOK = 'horn:bone,gold,bull,ram,flame,antler,unicorn,demon hat:none,party,chef,cowboy,santa,pirate,tophat,viking,afro,wizard,crown tail:spade,mace,flame,ribbon,bow,heart,bell,balloon,fox,fin,lamp,scorpion,star,gem,peacock claw:bone,iron,gold,bear,web,hook,saber,crystal,flip,sneaker,rain,bunny,cowboy,jester,roller,armor ghat:cap,bald,bucket,party,chef,frog,cowboy,santa,pumpkin,pirate,viking,crown gfit:tunic,prison,beach,suit,ninja,bones,knight,hero gear:none,clown,mustache,patch,beard,shades garm:spear,pan,fish,fork,mallet,umbrella jet:rocket,firework,double,broom,cloud,plane,angel,phoenix blaze:orange,blue,green,pink,white,black,rainbow bolt:purple,yellow,blue,green,red,rainbow skin:red,rose,orange,blue,coal,white,jade,violet sec:sand,pink,yellow,sky,ash,wine stone:teal,ochre,mauve,blue,moss,clay,ice,lava,gold bg:purple,brown,maroon,navy,forest,black,dusk,aqua,plum gskin:green,blue,purple,pink,gray,orange den:fern,mushroom,torch,tulip,campfire,rug,crystal,chest,ruby,banner,statue,throne,daisy,cactus,pumpkin,glowcap,cake,bigteddy,nest,cauldron,bookshelf,pond,xmas,swordrock,armorset,hoard,web,bats,pennant,lantern,skullwall,painting,window,crest hat:mouse,halo'.split(' ').flatMap(g => { const [a, l] = g.split(':'); return l.split(',').map(b => [a, b]); }), PAGE = Object.fromEntries(BOOK.map(([a, b], i) => [a + '-' + b, i]));
+const BOOK = 'horn:bone,gold,bull,ram,flame,antler,unicorn,demon hat:none,party,chef,cowboy,santa,pirate,tophat,viking,afro,wizard,crown tail:spade,mace,flame,ribbon,bow,heart,bell,balloon,fox,fin,lamp,scorpion,star,gem,peacock claw:bone,iron,gold,bear,web,hook,saber,crystal,flip,sneaker,rain,bunny,cowboy,jester,roller,armor ghat:cap,bald,bucket,party,chef,frog,cowboy,santa,pumpkin,pirate,viking,crown gfit:tunic,prison,beach,suit,ninja,bones,knight,hero gear:none,clown,mustache,patch,beard,shades garm:spear,pan,fish,fork,mallet,umbrella jet:rocket,firework,double,broom,cloud,plane,angel,phoenix blaze:orange,blue,green,pink,white,black,rainbow bolt:purple,yellow,blue,green,red,rainbow skin:red,rose,orange,blue,coal,white,jade,violet sec:sand,pink,yellow,sky,ash,wine stone:teal,ochre,mauve,blue,moss,clay,ice,lava,gold bg:purple,brown,maroon,navy,forest,black,dusk,aqua,plum gskin:green,blue,purple,pink,gray,orange den:fern,mushroom,torch,tulip,campfire,rug,crystal,chest,ruby,banner,statue,throne,daisy,cactus,pumpkin,glowcap,cake,bigteddy,nest,cauldron,bookshelf,pond,xmas,swordrock,armorset,hoard,web,bats,pennant,lantern,skullwall,painting,window,crest hat:mouse,halo skin:gold,lime,aqua,pink,brown,lilac sec:white,orange,mint,lilac,navy,coal'.split(' ').flatMap(g => { const [a, l] = g.split(':'); return l.split(',').map(b => [a, b]); }), PAGE = Object.fromEntries(BOOK.map(([a, b], i) => [a + '-' + b, i]));
 const AZ = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', NUMS = ['coins', 'total', 'far', 'hs', 'tix', 'pot'], EXTRA = ['gobs', 'booms', 'heaven', 'revs'], POWS = ['hp', 'fly', 'fire', 'rage', 'magnet', 'rocket', 'shield'], EPOCH = Date.UTC(2026, 0, 1), DAY = 864e5;
 const sumOf = a => { let h = 2166136261; for (const b of a) h = Math.imul(h ^ b, 16777619); h ^= h >>> 15; return [h & 255, h >> 8 & 255, h >> 16 & 255]; };
 function pack(d) {

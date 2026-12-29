@@ -1,8 +1,8 @@
 // 所有角色與場景都以程式重新繪製，沒有使用原作的圖檔
 const INK = '#2a1512', TAU = Math.PI * 2;
 const cv = document.getElementById('cv'), g = cv.getContext('2d', { alpha: false });
-const SKINS = { red: ['#ff4a2a', '#d8200f', '#8a0f0c'], rose: ['#c97a86', '#9c4f5f', '#5e2937'], orange: ['#ffae33', '#ee8208', '#9a4a05'], blue: ['#3f74dc', '#17439f', '#0b2259'], coal: ['#7a7a80', '#4b4b52', '#232327'], white: ['#ffffff', '#cfd3da', '#7f8794'], jade: ['#3cc492', '#1f9168', '#0b4f3b'], violet: ['#a266e6', '#6b35b0', '#3a1768'] };
-const SECS = { sand: '#f2c890', pink: '#efb3dc', yellow: '#ffd95c', sky: '#a9c8ee', ash: '#c4bdb0', wine: '#7a1a18' };
+const SKINS = { red: ['#ff4a2a', '#d8200f', '#8a0f0c'], rose: ['#c97a86', '#9c4f5f', '#5e2937'], orange: ['#ffae33', '#ee8208', '#9a4a05'], blue: ['#3f74dc', '#17439f', '#0b2259'], coal: ['#7a7a80', '#4b4b52', '#232327'], white: ['#ffffff', '#cfd3da', '#7f8794'], jade: ['#3cc492', '#1f9168', '#0b4f3b'], violet: ['#a266e6', '#6b35b0', '#3a1768'], gold: ['#ffe45c', '#e8b818', '#8f6406'], lime: ['#bdea48', '#7fb81c', '#416608'], aqua: ['#6fe6f2', '#27adc9', '#0d5c74'], pink: ['#ff9ccb', '#ee5c9e', '#8f2458'], brown: ['#a8703f', '#754520', '#3f210c'], lilac: ['#dccbff', '#b397e6', '#6a4c9e'] };
+const SECS = { sand: '#f2c890', pink: '#efb3dc', yellow: '#ffd95c', sky: '#a9c8ee', ash: '#c4bdb0', wine: '#7a1a18', white: '#ffffff', orange: '#ff9a3c', mint: '#a6ecc4', lilac: '#c9b2f5', navy: '#27356e', coal: '#3b3b44' };
 const HORNS = { bone: ['#5a5560', '#24202a'], gold: ['#ffe06a', '#b87a08'], flame: ['#ffb03a', '#d8380f'] };
 const CLAWS = { bone: '#2c2830', iron: '#b9cbd8', gold: '#ffc928' };
 const STONES = { teal: ['#1f6b68', '#0f3d40'], ochre: ['#8a6a22', '#4a3510'], mauve: ['#9a5588', '#56284c'], blue: ['#3a5ca8', '#1a2c5e'], moss: ['#5f7f28', '#2f4412'], clay: ['#b0603f', '#63301e'], ice: ['#7fb8d8', '#2f5f86'], lava: ['#7a2a1a', '#2c0d0a'], gold: ['#d9a52a', '#7a5208'] };
@@ -615,10 +615,11 @@ const SPOTS = { banner: [-150, 40], throne: [164, 48], fern: [-168, 108], tulip:
   painting: [34, -112], window: [174, -120], lantern: [-84, -128], pennant: [-24, -150], crest: [118, -60], web: [-186, -168], bats: [130, -176], skullwall: [186, -52] };
 const WALL = new Set(['painting', 'window', 'lantern', 'pennant', 'crest', 'web', 'bats', 'skullwall']), LIVE = new Set(['campfire', 'torch', 'glowcap', 'pumpkin', 'cauldron', 'xmas', 'pond', 'cake', 'lantern', 'bats', 'skullwall']);
 const deco = (c, k, t) => { if (LIVE.has(k)) DECO[k](c, t); else c.drawImage(sprite('de' + k, 164, 150, c => { c.translate(82, WALL.has(k) ? 75 : 115); DECO[k](c, 0); }), -82, WALL.has(k) ? -75 : -115, 164, 150); };
-const denView = (W, H) => { const land = W > H; return { s: land ? Math.min(H / 390, W / 760) : Math.min(W / 510, H / 700), cx: land ? W * .29 : W * .5, cy: land ? H * .5 : H * .35 }; };
+const denView = (W, H) => { const land = W > H, s = land ? Math.min(H / 390, W / 760) : Math.min(W / 510, H / 700); return { s, // 畫面左緣固定在排行榜木牌旁邊（-222），多的空間都留給右邊
+   cx: 222 * s, cy: land ? H * .5 : H * .35 }; };
 // 可擺放的範圍：直向橫向都看得到；地上的東西要站在地面，牆上的掛在龍的上方
-const DENX = 235; // 左右能擺多遠；直拿時看得到的是正負 255
-function denFit(k, x, y, V, H) { const top = V && H ? -V.cy / V.s : -240; x = Math.max(-DENX, Math.min(DENX, x)); if (WALL.has(k)) return [x, Math.max(Math.max(-270, top + 34), Math.min(-34, y))]; const lo = x < 40 ? -6 : x < 134 ? lerp(-4, 62, (x - 40) / 94) : 46, hi = V && H && V.cy < H * .4 ? Math.max(160, Math.min(225, (H - 292 - V.cy) / V.s)) : 160; return [x, Math.max(lo, Math.min(hi, y))]; } // 直拿時，地面可以擺到主頁面按鈕的上緣
+const DENL = -200, DENR = 268; // 左右能擺多遠；直拿時看得到的是 -222 到 288
+function denFit(k, x, y, V, H) { const top = V && H ? -V.cy / V.s : -240; x = Math.max(DENL, Math.min(DENR, x)); if (WALL.has(k)) return [x, Math.max(Math.max(-270, top + 34), Math.min(-34, y))]; const lo = x < 40 ? -6 : x < 134 ? lerp(-4, 62, (x - 40) / 94) : 46, hi = V && H && V.cy < H * .4 ? Math.max(160, Math.min(225, (H - 292 - V.cy) / V.s)) : 160; return [x, Math.max(lo, Math.min(hi, y))]; } // 直拿時，地面可以擺到主頁面按鈕的上緣
 const denSpot = (d, k, V, H) => denFit(k, ...((d.place && d.place[k]) || SPOTS[k] || [0, 100]), V, H);
 const BOARD = [-211, -126, 88, 68]; // 排行榜木牌：左、上、寬、高
 function cave(c, W, H, t, d, sel, poke) {
