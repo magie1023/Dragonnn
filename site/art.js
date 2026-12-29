@@ -102,7 +102,11 @@ const HORN = {
   demon: (c, far) => { if (far) tube(c, [[3, -8, 4], [2, -20, 3.2], [3, -28, 2.2], [8, -35, .8]], vg(c, -35, -14, '#ff5a2a', '#3a0c14'), INK); tube(c, root(far, [[-1, -8, 6.4], [-10, -17, 6.6], [-21, -29, 5.8], [-23, -43, 4.2], [-16, -54, 2.4], [-6, -60, .8]]), far ? '#2a0a10' : vg(c, -60, -10, '#ff5a2a', '#7a0f1c', '#1c0a12'), INK, far ? null : '#ff8a4a'); },
   bull: (c, far) => tube(c, root(far, [[-1, -8, 6.2], [-10, -15, 6.2], [-22, -20, 5.6], [-29, -30, 4.4], [-28, -41, 2.8], [-21, -49, .8]]), far ? '#8a8172' : vg(c, -50, -12, '#3a2c28', '#f4ead2', '#d9c49a'), INK),
   antler: (c, far) => { const k = far ? '#5e3c1c' : '#a5713a'; for (const P of [[[-13, -25, 2.8], [-4, -32, 2], [-2, -41, .8]], [[-20, -36, 2.4], [-32, -38, 1.8], [-39, -46, .8]], [[-22, -42, 2.2], [-13, -50, 1.6], [-14, -60, .8]]]) tube(c, P, k, INK); tube(c, root(far, [[-1, -8, 4.4], [-10, -19, 3.9], [-19, -35, 3.1], [-24, -50, 2.2], [-21, -63, .8]]), k, INK); },
-  unicorn: (c, far) => { if (far) { c.translate(-9, 2); tube(c, [[13, -8, 5.4], [23, -27, 3.6], [35, -50, .7]], vg(c, -50, -14, '#fff', '#ffd6f4', '#b9a2ff'), INK, '#c86bff'); } }
+  unicorn: (c, far) => { if (far) { c.translate(-9, 2); tube(c, [[13, -8, 5.4], [23, -27, 3.6], [35, -50, .7]], vg(c, -50, -14, '#fff', '#ffd6f4', '#b9a2ff'), INK, '#c86bff'); } },
+  spikes: (c, far) => { // 蜥蜴的刺：從眉後沿著後腦排一排，中間長兩頭短，尖端都往後
+    const S = [[4, -14.8, -1.95, 6.5], [-.8, -13.8, -2.12, 9], [-5.2, -11.7, -2.35, 11.5], [-9, -8.6, -2.55, 12.5], [-12, -4.8, -2.78, 12], [-14, -.4, -3, 9.5], [-14.6, 4, -3.2, 7]];
+    for (const [x, y, a, h] of far ? S.slice(0, 5) : S) { const w = 1.7 + h * .13, X = Math.cos(a), Y = Math.sin(a), at = (u, v) => [x + X * u - Y * v, y + Y * u + X * v]; shapeC(c, far ? '#a9824e' : vg(c, y + Y * h, y, '#fff6dc', '#d9a860'), c => { c.moveTo(...at(-1, -w)); c.quadraticCurveTo(...at(h * .5, -w * .75), ...at(h, w * .5)); c.quadraticCurveTo(...at(h * .4, w * .9), ...at(-1, w)); c.closePath(); }, INK, 1.4); }
+  }
 };
 const SOCKET = { ram: [-4.6, -13.5, 7.6, -.72], demon: [-4.5, -12, 7.2, -.78], bull: [-5, -11.8, 6.9, -.85], antler: [-5, -11.6, 6.4, -.7], bone: [-5.6, -12.2, 6.4, -.95] };
 function socket(c, k, [x, y, w, a]) { // 皮膚沿著角根隆起
@@ -190,11 +194,24 @@ const SIDE = {
     shapeC(c, hg(c, -25, 25, '#0f0f16', '#2f2f3b', '#454554', '#24242e'), ell(0, 1, 25, 7.6)); c.strokeStyle = 'rgba(200,200,225,.4)'; c.lineWidth = 1.2; c.beginPath(); c.ellipse(0, .6, 22.6, 6, 0, .15, 2.7); c.stroke();
     shapeC(c, hg(c, -16, 16, '#101017', '#34343f', '#6a6a7c', '#2c2c37', '#1c1c25'), c => { c.moveTo(13.4, 0); c.ellipse(0, 0, 13.4, 4.2, 0, 0, Math.PI); c.quadraticCurveTo(-12.6, -20, -16.4, -36); c.lineTo(16.4, -36); c.quadraticCurveTo(12.6, -20, 13.4, 0); c.closePath(); }); shapeC(c, hg(c, -14, 14, '#8a140c', '#e0402c', '#b8200f'), hoop(-.4, 13.4, -7.6, 13.1), INK, 1); shapeC(c, vg(c, -41, -31, '#3a3a47', '#565666'), ell(0, -36, 16.4, 4.8), INK, 1.7);
   },
+  shower: c => { // 浴帽：蓬蓬的塑膠帽，下緣一圈鬆緊帶皺褶
+    const dome = c => { c.moveTo(16, -2); c.bezierCurveTo(23, -14, 14, -28, 0, -28.5); c.bezierCurveTo(-18, -29, -27, -14, -17, -1); c.quadraticCurveTo(0, 5, 16, -2); c.closePath(); }; shapeC(c, hg(c, -23, 20, '#4fa9dc', '#8ddcfb', '#c4f1ff', '#7fd0f4'), dome);
+    c.save(); c.beginPath(); dome(c); c.clip(); for (const [x, y, r, q] of [[8, -20, 3.3, .8], [-4, -24, 3.2, 1], [-15, -19, 3, .7], [2, -12, 3.6, 1], [-10, -9, 3.4, .9], [14, -9, 3, .6], [-20, -8, 2.6, .5]]) { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(x, y, r * q, r, 0, 0, TAU); c.fill(); } c.strokeStyle = 'rgba(20,90,150,.4)'; c.lineWidth = 1.3; c.lineCap = 'round'; c.beginPath(); for (const [x, u] of [[-13, -17], [-6, -8], [2, 2.5], [9, 12]]) { c.moveTo(x, 0); c.quadraticCurveTo(x * 1.1, -5, u, -8); } c.stroke(); c.restore();
+    c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 2.4; c.lineCap = 'round'; c.beginPath(); c.arc(-1, -11, 14.5, -1.15, -.5); c.stroke();
+    const N = 9, e = i => { const a = Math.PI * (1.04 - i / N * 1.08); return [Math.cos(a) * 18, Math.sin(a) * 5.4 - 1]; }; shapeC(c, '#ffb3d9', c => { c.moveTo(-17, -4); for (let i = 0; i < N; i++) { const [x, y] = e(i), [X, Y] = e(i + 1); c.lineTo(x, y); c.quadraticCurveTo((x + X) / 2 - .6, (y + Y) / 2 + 5.4, X, Y); } c.lineTo(16.4, -4); c.quadraticCurveTo(0, 3.6, -17, -4); c.closePath(); }, INK, 1.4);
+  },
+  duck: c => { // 小黃鴨坐在頭頂，跟龍看同一個方向
+    const body = c => { c.moveTo(-19, -14); c.quadraticCurveTo(-13, -11, -8, -12.5); c.quadraticCurveTo(2, -16, 10, -13); c.quadraticCurveTo(17, -8, 13, -1); c.quadraticCurveTo(8, 4.5, -2, 4.4); c.quadraticCurveTo(-17, 4, -19, -14); c.closePath(); };
+    shapeC(c, vg(c, -14, 5, '#ffe85a', '#ffc81e', '#f0a010'), body); shapeC(c, vg(c, -36, -10, '#fff07a', '#ffd22e'), ell(5.5, -21.5, 10.6, 10.2)); c.fillStyle = '#ffd22e'; c.beginPath(); c.ellipse(4.5, -11.6, 7, 3, 0, 0, TAU); c.fill();
+    shapeC(c, '#ff8a1e', c => { c.moveTo(13.6, -22.6); c.quadraticCurveTo(20, -25, 23.4, -21); c.quadraticCurveTo(21, -19.4, 22, -17.4); c.quadraticCurveTo(17, -15, 13, -17.4); c.closePath(); }, INK, 1.4); c.strokeStyle = INK; c.lineWidth = 1; c.beginPath(); c.moveTo(14.4, -19.8); c.quadraticCurveTo(18, -19, 22.4, -20.4); c.stroke();
+    c.fillStyle = INK; c.beginPath(); c.ellipse(9.6, -24, 1.9, 2.5, 0, 0, TAU); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(10.2, -25, .8, 0, TAU); c.fill(); c.fillStyle = 'rgba(255,120,60,.5)'; c.beginPath(); c.ellipse(6.4, -18.6, 2.5, 1.5, 0, 0, TAU); c.fill();
+    shapeC(c, '#ffb81e', c => { c.moveTo(4, -8); c.quadraticCurveTo(3, 1, -6, .6); c.quadraticCurveTo(-13, -.6, -14.6, -7); c.quadraticCurveTo(-9, -5, -7, -8.4); c.quadraticCurveTo(-1, -11.4, 4, -8); c.closePath(); }, INK, 1.4); c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); c.arc(4.4, -22, 7.6, 3.6, 4.5); c.stroke();
+  },
   mouse: c => mouseEar(c, 3, -15.5, 9.2, 12.8, -.1), // 近側耳朵；遠側耳朵和髮箍在 head 裡分層畫
   halo: c => { for (const [k, w] of [['rgba(255,240,170,.3)', 15], ['rgba(255,226,120,.45)', 10], ['#a86a08', 6.4], ['#ffd84a', 4.2], ['#fff6c8', 1.4]]) { c.strokeStyle = k; c.lineWidth = w; c.beginPath(); c.ellipse(0, 0, 20, 6, 0, 0, TAU); c.stroke(); } }, // 浮在頭上，不碰頭皮
 };
 // 每頂帽子的戴法：x、y、傾斜、大小（頭頂輪廓由後往前上斜，帽緣要壓進頭皮）
-const WEAR = { crown: [-1, -16.2, -.26, .84], wizard: [-.5, -16.4, -.25, .84], pirate: [-1, -17, -.22, .84], viking: [-2.6, -15, -.26, .86], cowboy: [-1, -17.8, -.2, .82], chef: [-1.5, -15.2, -.27, .84], santa: [-1, -15.8, -.24, .86], party: [-2, -15.4, -.28, .84], tophat: [-1, -16.6, -.24, .82], afro: [-.5, -15, -.2, .72], mouse: [0, 0, 0, 1], halo: [2, -46, -.14, 1] };
+const WEAR = { crown: [-1, -16.2, -.26, .84], wizard: [-.5, -16.4, -.25, .84], pirate: [-1, -17, -.22, .84], viking: [-2.6, -15, -.26, .86], cowboy: [-1, -17.8, -.2, .82], chef: [-1.5, -15.2, -.27, .84], santa: [-1, -15.8, -.24, .86], party: [-2, -15.4, -.28, .84], tophat: [-1, -16.6, -.24, .82], afro: [-.5, -15, -.2, .72], shower: [-1.5, -13.6, -.26, .92], duck: [0, -18.6, -.14, .86], mouse: [0, 0, 0, 1], halo: [2, -46, -.14, 1] };
 const wearHat = (c, k, f, t) => { const [x, y, a, z] = WEAR[k]; c.save(); c.translate(x, y); c.rotate(a); c.scale(z, z); f(c, t); c.restore(); };
 // 頭的細節最多，同樣表情與張嘴程度只畫一次，之後直接貼圖
 const heads = new Map();
@@ -341,8 +358,8 @@ function aura(c, k, t, q) {
     each(4, 2, 47, (u, x, y, h, i) => put(sparkDot(), x - u * 26 + Math.sin(i) * 14 * u, y - u * 30, .6 + h * .7, Math.min(1, u * 8, (1 - u) * 2)));
   }
   else if (k === 'bubble') for (let i = q; i < 7; i += 2) { // 從嘴邊和脖子冒出來，沿著身體上方往後飄，最後脹大一下破掉
-    const v = t / 3.6 + i / 7, m = Math.floor(v), u = v - m, h = hash(i * 7 + m * 13 + 61), e = u * (.75 + u * .25), pop = Math.max(0, (u - .93) / .07);
-    put(bubbleDot(), 84 - h * 26 - e * (150 + h * 40), -44 + h * 22 - Math.sin(u * 2.2) * (22 + h * 26) + Math.sin(u * 9 + i * 2) * 5, (.34 + hash(i + m * 3 + 71) * .5) * Math.min(1, .35 + u * 5) * (1 + pop * .5), Math.min(1, u * 9) * (1 - pop));
+    const v = t / 4.6 + i / 7, m = Math.floor(v), u = v - m, h = hash(i * 7 + m * 13 + 61), e = u * (.75 + u * .25), pop = Math.max(0, (u - .93) / .07);
+    put(bubbleDot(), 84 - h * 26 - e * (205 + h * 55), -44 + h * 22 - Math.sin(u * 2.2) * (22 + h * 26) + Math.sin(u * 9 + i * 2) * 5, (.2 + hash(i + m * 3 + 71) * .3) * Math.min(1, .35 + u * 5) * (1 + pop * .5), Math.min(1, u * 9) * (1 - pop));
   }
   c.globalAlpha = 1;
 }
