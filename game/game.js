@@ -16,7 +16,7 @@ const ACH = [
   { t: '單局飛行距離', k: 'far', u: 'm', do: '單局飛到', l: [[500, '起床氣', 0], [1000, '越飛越氣', 0], [2500, '氣鼠了！', 1], [5000, '全村的惡夢', 2]] },
   { t: '壓扁哥布林', k: 'gobs', u: '隻', do: '累計壓扁', l: [[500, '不小心踩到', 0], [2000, '哥布林鬆餅', 1], [10000, '瀕臨絕種', 2]] },
   { t: '引爆炸藥桶', k: 'booms', u: '個', do: '累計引爆', l: [[100, '小心火燭', 0], [500, '拆彈失敗', 1], [2000, '移動煙火秀', 2]] },
-  { t: '變裝', k: 'unic', say: '用衝刺造型、角、尾巴cosplay獨角獸', l: [[1, '真假獨角獸', 2]] },
+  { t: '變裝', k: 'unic', say: '用白龍、翅膀、角、尾巴cosplay獨角獸', l: [[1, '真假獨角獸', 2]] },
   { t: '隱藏成就', k: 'heaven', hide: '第一次飛進天堂', l: [[1, '龍也會上天堂', 3]] },
   { t: '隱藏成就', k: 'revs', hide: '單局用完三次復活', l: [[1, '打不死的惡龍', 3]] }];
 const FREE = { skin: 'red', sec: 'sand', stone: 'teal', bg: 'purple', gskin: 'green' };
@@ -230,7 +230,7 @@ function flyTicket(d, dt, touch) {
 function hatch(o) {
   const k = o.k; G.white = .7; Snd.play('power'); G.pops.push({ x: G.x + 130, y: G.y - 10, icon: k, t: 0 }); tip(EGG[k], 1.3); for (let i = 0; i < 12; i++) star(o.x, o.y, rnd(0, G.v * 1.6));
   if (k === 'roar') { G.pops.pop(); G.white = 0; G.freeze = FREEZE; return; }
-  if (k === 'magnet') G.magnet = 10 + lv('magnet') * 2; if (k === 'rocket') { G.rocket = 3 + lv('rocket') * .6; G.roar = 1.1; const w = Save.d.wear; if (!Save.d.unic && w.jet === 'angel' && w.horn === 'unicorn' && w.tail === 'ribbon') { Save.d.unic = 1; Save.write(); } } if (k === 'gem') { G.gem = 9; } if (k === 'fire') { G.rage = 100; ignite(); } if (k === 'shield') G.shield = 7 + lv('shield') * 1.5;
+  if (k === 'magnet') G.magnet = 10 + lv('magnet') * 2; if (k === 'rocket') { G.rocket = 3 + lv('rocket') * .6; G.roar = 1.1; const w = Save.d.wear; if (!Save.d.unic && w.skin === 'white' && w.jet === 'angel' && w.horn === 'unicorn' && w.tail === 'ribbon') { Save.d.unic = 1; Save.write(); } } if (k === 'gem') { G.gem = 9; } if (k === 'fire') { G.rage = 100; ignite(); } if (k === 'shield') G.shield = 7 + lv('shield') * 1.5;
 }
 
 // 速度：一開始幾乎感覺不到，之後平順地越來越快，直向視野短所以上限低一點
