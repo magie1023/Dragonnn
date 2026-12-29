@@ -29,16 +29,18 @@ if (window.MD_FIREBASE && K && S) {
     if (!me.code || busy || asking) return; if (K.mode === 'run') return soon(8000); busy = true; const code = me.code;
     try {
       await login(); const snap = await wait(getDoc(doc(db, 'saves', code))); if (code !== me.code) return; const c = snap.exists() ? snap.data() : null;
-      if (c && c.rev !== me.rev) { const d = K.unpack(c.data); if (d && K.mode === 'run') return soon(8000); if (d && c.data !== K.pack(S.d)) return clash(d, c); me.rev = c.rev; }
+      if (c && c.rev !== me.rev) { const d = K.unpack(c.data); if (!d) { if (K.mode === 'home' && !sessionStorage.getItem('md-new')) { sessionStorage.setItem('md-new', 1); location.reload(); } return; } /* 看不懂代表存檔來自更新的版本：重新整理拿新版，絕不能用舊的蓋掉 */ if (d && K.mode === 'run') return soon(8000); if (d && c.data !== K.pack(S.d)) return clash(d, c); me.rev = c.rev; }
       const data = K.pack(S.d); if (c && data !== me.last) { await wait(setDoc(doc(db, 'saves', code), { data, pid: c.pid, rev: c.rev + 1, at: serverTimestamp() })); me.rev = c.rev + 1; me.last = data; }
       me.dirty = K.pack(S.d) !== data; keep(); await score(); fails = 0; if (me.dirty) soon();
     } catch { soon(Math.min(15e3 * 2 ** fails++, 9e5)); } finally { busy = false; }
   }
+  // 同一個玩家的兩份進度合在一起時，紀錄和成就取高的，不會變少
+  const best = (d, o) => { for (const k of ['far', 'hs', 'total', 'gobs', 'booms', 'heaven']) d[k] = Math.max(d[k] || 0, o[k] || 0); return d; };
   function adopt(c) { me.rev = c.rev; me.last = c.data; keep(); }
   function clash(d, c) { // 同一個存檔碼在別支手機玩過
-    if (!me.dirty) { S.d = d; adopt(c); try { localStorage.setItem('md-save-1', JSON.stringify(d)); } catch {} S.onload?.(); return; }
+    best(d, S.d); if (!me.dirty) { S.d = d; adopt(c); if (K.pack(d) !== c.data) { me.dirty = true; keep(); soon(); } try { localStorage.setItem('md-save-1', JSON.stringify(d)); } catch {} S.onload?.(); return; }
     if (K.mode !== 'home') return soon(8000); asking = true; K.show('code');
-    K.codeAsk(d, { title: '兩支手機的進度不一樣', note: '選一份留下，另一份會被蓋掉。', no: '用這支手機的', yes: '用雲端的', col: '雲端', before() { asking = false; adopt(c); }, cancel() { asking = false; me.rev = c.rev; me.last = null; keep(); K.codeSay('好，保留這支手機的進度', true); soon(100); } });
+    K.codeAsk(d, { title: '兩支手機的進度不一樣', note: '選一份留下，另一份會被蓋掉。', no: '用這支手機的', yes: '用雲端的', col: '雲端', before() { asking = false; adopt(c); }, cancel() { asking = false; best(S.d, d); S.write(); me.rev = c.rev; me.last = null; keep(); K.codeSay('好，保留這支手機的進度', true); soon(100); } });
   }
   async function score() { // 只在創新高時上傳；太快或被擋下時，下次同步會再試
     if (!me.name) return; const hs = Math.floor(S.d.hs || 0), far = Math.floor(S.d.far || 0), k = me.name + '|' + hs + '|' + far; if (k === me.sent) return;
@@ -56,7 +58,7 @@ if (window.MD_FIREBASE && K && S) {
         const u = await login(), snap = await wait(getDoc(doc(db, 'saves', code))), c = snap.exists() ? snap.data() : null, d = c && K.unpack(c.data); if (!d) { K.codeSay('找不到這組存檔碼，目前進度沒有改變'); return true; }
         if (code === me.code && c.data === K.pack(S.d)) { K.codeSay('這就是你現在的進度', true); return true; }
         const s = await wait(getDoc(doc(db, 'scores', c.pid)));
-        K.codeAsk(d, { before() { me = { code, pid: c.pid, rev: c.rev, last: c.data, name: s.data()?.name, link: true }; keep(); link(u, code).then(() => { delete me.link; keep(); }).catch(() => {}); } });
+        if (code === me.code) best(d, S.d); K.codeAsk(d, { before() { me = { code, pid: c.pid, rev: c.rev, last: c.data, name: s.data()?.name, link: true }; keep(); link(u, code).then(() => { delete me.link; keep(); }).catch(() => {}); } });
       } catch { K.codeSay('連不上雲端，請檢查網路後再試'); } return true;
     }
   };

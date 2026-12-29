@@ -17,6 +17,7 @@
   <div class="low"><button id="pauseBtn" aria-label="暫停"><svg viewBox="0 0 24 24" width="20"><path d="M8 5v14M16 5v14" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg></button><div id="hearts" role="img"></div><div class="bar" id="fireBar" aria-label="噴火充能"><i id="fire"></i><em id="fireI"></em></div></div>
   <button id="dash" hidden><canvas id="dashC" width="192" height="120" aria-hidden="true"></canvas><span id="dashL">開局衝刺</span><span class="coin" id="dashP">1,000</span></button>
   <p id="tip"></p>
+  <div id="toast" role="status"><i></i><div><small>達成成就</small><b id="toastN"></b></div></div>
 </div>
 
 <main id="home" class="screen">
@@ -24,7 +25,7 @@
   <div class="foot">
     <ul id="missions"></ul>
     <button id="play" class="big">出發</button>
-    <div class="row"><button id="shopBtn">商店</button><button id="editBtn">佈置</button><button id="codeBtn">存檔</button><button id="muteBtn">聲音開</button></div>
+    <div class="row"><button id="shopBtn">商店</button><button id="editBtn">佈置</button><button id="codeBtn">存檔</button><button id="optBtn">選項</button></div>
     <small>粉絲復刻版，非官方，非盈利，美術聲音皆為重新製作且新增額外內容。</small>
   </div>
 </main>
@@ -36,6 +37,10 @@
 <section id="shop" class="screen sheet full" hidden><div class="card"><h2>商店</h2><button id="shopX" class="x" aria-label="關閉">✕</button>
   <div class="row tabs" id="tabs"></div><div id="items"></div><div class="plate"><span class="coin" id="shopC">0</span></div></div>
   <div id="buy" class="sheet" role="dialog" aria-labelledby="buyN" hidden><div class="card end"><h2>確定購買？</h2><canvas id="buyC" width="560" height="260"></canvas><strong id="buyN"></strong><span class="coin" id="buyP"></span><p id="buyL"></p><div class="row"><button id="buyNo">取消</button><button id="buyOk" class="ok">確定購買</button></div></div></div></section>
+
+<section id="opt" class="screen sheet full" hidden><div class="card"><h2>選項</h2><button id="optX" class="x" aria-label="關閉">✕</button>
+  <div class="row tabs" id="optT"><button data-k="sound">聲音</button><button data-k="ach">成就</button></div>
+  <div id="optB"><div id="optS"><button id="muteBtn" role="switch"><span>遊戲聲音</span><i></i></button></div><div id="optA"></div></div></div></section>
 
 <section id="code" class="screen sheet" hidden><div class="card end"><h2>存檔碼</h2><button id="codeX" class="x" aria-label="關閉">✕</button>
   <div class="cbox" id="codeOut"><p>把代碼複製到記事本，換手機或進度不見時貼回來就能恢復。代碼只記到現在，之後有新進度要再複製一次。</p><textarea id="codeT" readonly rows="3" aria-label="你的存檔碼"></textarea><button id="codeCopy" class="ok">複製存檔碼</button></div>
