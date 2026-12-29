@@ -311,6 +311,34 @@ function dragon(c, o) {
   if (o.magnet) { shapeC(c, '#ffd23a', c => { c.moveTo(-12, -8); c.quadraticCurveTo(-8, -26, 6, -25); c.quadraticCurveTo(19, -22, 19, -11); c.closePath(); }); c.translate(12, -33); c.rotate(.5); magnet(c, .5); }
   c.restore();
 }
+/* ---------- 龍的特效 ----------
+   位置直接由時間算出來，不另外存粒子；圖都先畫成貼圖，一格只有四十次左右的貼圖，不會卡。q：0 畫在龍後面、1 畫在龍前面 */
+const soft = (key, r, ...cs) => sprite('au' + key, r * 2, r * 2, c => { const q = c.createRadialGradient(r, r, 0, r, r, r); for (const [a, k] of cs) q.addColorStop(a, k); c.fillStyle = q; c.fillRect(0, 0, r * 2, r * 2); });
+const emberDot = () => soft('em', 10, [0, '#fff0b0'], [.2, '#ff8a3a'], [.42, 'rgba(235,30,40,.8)'], [1, 'rgba(160,0,30,0)']);
+const smokeDot = () => soft('sm', 24, [0, 'rgba(16,6,16,.8)'], [.5, 'rgba(38,8,24,.55)'], [.78, 'rgba(120,12,36,.22)'], [1, 'rgba(120,12,36,0)']);
+const dustDot = i => soft('du' + i, 7, [0, '#ffffff'], [.35, `hsla(${i * 60},100%,82%,.9)`], [1, `hsla(${i * 60},100%,70%,0)`]);
+const starDot = i => sprite('aust' + i, 26, 26, c => { c.translate(13, 13); const f = c => { for (let j = 0; j < 10; j++) { const a = j * Math.PI / 5 - Math.PI / 2, r = j % 2 ? 4.8 : 10; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); }; shapeC(c, `hsl(${i * 60 + 5} 100% 64%)`, f, '#fff', 2.6); c.fillStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.arc(-1.5, -2, 2.2, 0, TAU); c.fill(); });
+const zapDot = i => sprite('auzp' + i, 64, 44, c => { // 一小段跳動的電弧
+  const p = []; for (let j = 0; j <= 6; j++) p.push([7 + j * 8.3, 22 + (j % 6 ? (j % 2 ? -1 : 1) * (4 + hash(i * 9 + j) * 10) : 0)]); const m = p[2 + i % 3], up = i % 2 ? -1 : 1, b = [[m[0], m[1]], [m[0] + 7, m[1] + up * 6], [m[0] + 6, m[1] + up * 12]]; c.lineJoin = c.lineCap = 'round';
+  for (const [w, k] of [[9, 'rgba(40,120,255,.28)'], [5, 'rgba(60,150,255,.75)'], [2, '#f2fdff']]) { c.lineWidth = w; c.strokeStyle = k; for (const l of [p, b]) { c.beginPath(); for (const q of l) c.lineTo(...q); c.stroke(); } } });
+const sparkDot = () => soft('sk', 6, [0, '#ffffff'], [.4, 'rgba(120,205,255,.95)'], [1, 'rgba(40,120,255,0)']);
+const auraJobs = k => k === 'ember' ? [emberDot, smokeDot] : k === 'stars' ? [0, 1, 2, 3, 4, 5].flatMap(i => [() => starDot(i), () => dustDot(i)]) : k === 'spark' ? [0, 1, 2, 3, 4].map(i => () => zapDot(i)).concat(sparkDot) : [];
+const BODY = [[-96, -8], [-70, -14], [-44, -22], [-20, -26], [2, -30], [22, -26], [44, -34], [62, -40]]; // 沿著背脊的出發點
+function aura(c, k, t, q) {
+  if (!k || k === 'none') return; const put = (s, x, y, z, a, r = 0) => { if (a <= .02) return; const w = s.width / 2 * z, h = s.height / 2 * z; c.globalAlpha = Math.min(1, a); if (r) { c.save(); c.translate(x, y); c.rotate(r); c.drawImage(s, -w / 2, -h / 2, w, h); c.restore(); } else c.drawImage(s, x - w / 2, y - h / 2, w, h); };
+  const each = (n, sec, seed, f) => { for (let i = q; i < n; i += 2) { const v = t / (sec * (.8 + hash(i + seed) * .4)) + hash(i + seed + 40), m = Math.floor(v), h = hash(i * 7 + m * 13 + seed), b = BODY[(h * 97 | 0) % 8]; f(v - m, b[0] + (hash(i + m * 5 + seed) - .5) * 22, b[1] + hash(i * 3 + m + seed) * 30, h, i); } };
+  if (k === 'ember') {
+    if (!q) for (let i = 0; i < 9; i++) { const v = t / 2.8 + i / 9, m = Math.floor(v), u = v - m, b = BODY[(i * 3 + m) % 8]; put(smokeDot(), b[0] - u * 44, b[1] - 4 - u * 58, .8 + u * 1.2, Math.min(1, Math.sin(u * Math.PI) * 1.25)); }
+    each(30, 2.4, 3, (u, x, y, h, i) => put(emberDot(), x - u * 42 + Math.sin(u * 7 + i) * 7, y - 8 - u * 78, (1 + h * .95) * (1 - u * .4), Math.min(1, u * 6, (1 - u) * 3)));
+  } else if (k === 'stars') {
+    each(24, 2.4, 11, (u, x, y, h, i) => put(starDot(i % 6), x - 10 - u * 78, y - 16 + Math.sin(u * 5 + i) * 11 - u * (h - .3) * 60, (.8 + h * .7) * (1 - u * .35), Math.min(1, u * 6, (1 - u) * 3), i + u * 2.2));
+    each(26, 1.9, 23, (u, x, y, h, i) => put(dustDot(i % 6), x - u * 90, y - 8 + Math.sin(u * 4 + i * 2) * 22, .9 + h * .9, Math.min(1, u * 6, (1 - u) * 2) * (.6 + .4 * Math.sin(t * 6 + i * 2))));
+  } else if (k === 'spark') {
+    each(6, 1.15, 31, (u, x, y, h, i) => { if (u < .55) put(zapDot((h * 50 | 0) % 5), x, y, .8 + h * .35, Math.sin(u / .55 * Math.PI) * 1.3, (h - .5) * 1.6); });
+    each(10, 1.6, 47, (u, x, y, h, i) => put(sparkDot(), x - u * 26 + Math.sin(i) * 14 * u, y - u * 30, .6 + h * .7, Math.min(1, u * 8, (1 - u) * 2)));
+  }
+  c.globalAlpha = 1;
+}
 function lying(c, o, br = 0) { // 睡著或倒下，腳底在 y=0；尾巴與脖子沿同一副骨架彎曲。o.poke：被點到時的反應
   const k = skin(o), s = sec(o), claw = CLAWS[o.look.claw] || CLAWS.bone, p = o.poke, u = p ? p.u : 0, A = p ? Math.min(1, u * 7) * Math.min(1, (1 - u) * 2.8) : 0, E = A * A * (3 - 2 * A), sw = Math.sin(u * 30), big = p && p.n > 2 ? 1.5 : 1;
   const up = p ? E * (p.k === 1 ? 26 + sw * 11 : 7 + sw * 3) * (big > 1 ? 1.15 : 1) : 0, hd = p ? E * (p.k === 0 ? 11 : p.k === 1 ? 5 : 8) * big : 0, w = Math.sin(o.t * 6) * 3 - up; br += p ? E * (p.k === 2 ? 5 + sw * 1.5 : 2) : 0; const sx = p ? E * (p.k === 2 ? Math.sin(u * 22) * 2.4 : Math.sin(u * 26) * .7) : 0;
