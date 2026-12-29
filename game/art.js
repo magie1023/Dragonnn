@@ -129,10 +129,15 @@ const HAT = {
     const puff = (z, q, k) => { c.fillStyle = k; const X = P.map(([x, y]) => [x * z, -7 + (y + 7) * z]); c.beginPath(); X.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); for (const [x, y] of X) { c.moveTo(x + q, y); c.arc(x, y, q, 0, TAU); } c.fill(); };
     puff(1, 7.4, '#7a120a'); ['#e8321c', '#ff9a1a', '#ffe02a', '#3fc43a', '#2f8fe8', '#9a4ae0'].forEach((k, i) => puff(1 - i * .165, 6 - i * .65, k));
   },
+  mouse: c => { // 老鼠耳朵髮箍：灰絨圓耳、粉紅耳心
+    for (const [x, r, a] of [[17, 13, .5], [-14, 15.5, -.5]]) { c.save(); c.translate(x, -20); shapeC(c, vg(c, -r, r, '#c2c2c6', '#8e8e94'), ell(0, 0, r, r), '#4c4c54', 1.8); c.rotate(a); shapeC(c, vg(c, -r * .7, r * .7, '#ff9ccb', '#ff78b4'), ell(0, r * .1, r * .62, r * .68), '#d4558f', 1); c.restore(); }
+    for (const [k, w] of [['#4c4c54', 8.4], ['#a3a3a9', 5.4]]) { c.strokeStyle = k; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(-17, 3); c.quadraticCurveTo(0, -15, 17, 3); c.stroke(); } c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(-13, -1.5); c.quadraticCurveTo(0, -11.5, 13, -1.5); c.stroke();
+  },
+  halo: c => { for (const [k, w] of [['rgba(255,240,170,.3)', 15], ['rgba(255,226,120,.45)', 10], ['#a86a08', 6.4], ['#ffd84a', 4.2], ['#fff6c8', 1.4]]) { c.strokeStyle = k; c.lineWidth = w; c.beginPath(); c.ellipse(0, 0, 20, 6, 0, 0, TAU); c.stroke(); } }, // 浮在頭上，不碰頭皮
   tophat: c => { shapeC(c, vg(c, -38, 0, '#4a4a58', '#15151d'), c => { c.moveTo(-13, 0); c.lineTo(-16, -36); c.quadraticCurveTo(0, -41, 16, -36); c.lineTo(13, 0); c.closePath(); }); c.fillStyle = '#c9281a'; c.fillRect(-13.2, -9, 26.5, 7); shapeC(c, '#24242e', ell(0, 1, 24, 4.6)); }
 };
 // 每頂帽子的戴法：x、y、傾斜、大小（頭頂輪廓由後往前上斜，帽緣要壓進頭皮）
-const WEAR = { crown: [-1.5, -12.5, -.3, .78], wizard: [-1, -12.6, -.27, .86], pirate: [-1, -10.5, -.24, .84], viking: [-1.5, -11, -.28, .92], cowboy: [-1, -14.5, -.24, .82], chef: [-2, -12, -.28, .84], santa: [-1.5, -11.5, -.27, .86], party: [-2.5, -12.5, -.3, .84], tophat: [-1.5, -12.8, -.27, .82], afro: [1, -13.5, -.2, .72] };
+const WEAR = { crown: [-1.5, -12.5, -.3, .78], wizard: [-1, -12.6, -.27, .86], pirate: [-1, -10.5, -.24, .84], viking: [-1.5, -11, -.28, .92], cowboy: [-1, -14.5, -.24, .82], chef: [-2, -12, -.28, .84], santa: [-1.5, -11.5, -.27, .86], party: [-2.5, -12.5, -.3, .84], tophat: [-1.5, -12.8, -.27, .82], afro: [1, -13.5, -.2, .72], mouse: [-3, -11.5, -.24, .9], halo: [2, -46, -.14, 1] };
 const wearHat = (c, k, f, t) => { const [x, y, a, z] = WEAR[k]; c.save(); c.translate(x, y); c.rotate(a); c.scale(z, z); f(c, t); c.restore(); };
 // 頭的細節最多，同樣表情與張嘴程度只畫一次，之後直接貼圖
 const heads = new Map();
@@ -227,7 +232,7 @@ function dragon(c, o) {
   L(0, true, 0, k, 1.02); L(0, false, 0, k, 1);
   c.save(); c.translate(...W); wing(c, wa, wb, k, s); c.restore();
   if (o.rocket) { c.save(); c.translate(loin[0] - 2, loin[1] - 25); c.rotate(a1 - PI); jet(c, o.look.jet, o.t); c.restore(); }
-  c.save(); c.translate(...hd); c.rotate((o.jaw || 0) * -.14 + (air ? vy(4) * -.12 : pit * .35)); headFast(c, o); if (o.rocket && o.look.jet === 'angel') { c.lineWidth = 6; c.strokeStyle = '#c98a10'; c.beginPath(); c.ellipse(3, -44 + Math.sin(o.t * 5), 17, 5, -.12, 0, TAU); c.stroke(); c.lineWidth = 3; c.strokeStyle = '#ffe98a'; c.stroke(); }
+  c.save(); c.translate(...hd); c.rotate((o.jaw || 0) * -.14 + (air ? vy(4) * -.12 : pit * .35)); headFast(c, o); if (o.rocket && o.look.jet === 'angel' && o.look.hat !== 'halo') { c.lineWidth = 6; c.strokeStyle = '#c98a10'; c.beginPath(); c.ellipse(3, -44 + Math.sin(o.t * 5), 17, 5, -.12, 0, TAU); c.stroke(); c.lineWidth = 3; c.strokeStyle = '#ffe98a'; c.stroke(); }
   if (o.magnet) { shapeC(c, '#ffd23a', c => { c.moveTo(-12, -8); c.quadraticCurveTo(-8, -26, 6, -25); c.quadraticCurveTo(19, -22, 19, -11); c.closePath(); }); c.translate(12, -33); c.rotate(.5); magnet(c, .5); }
   c.restore();
 }
