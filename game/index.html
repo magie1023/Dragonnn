@@ -25,7 +25,6 @@
     <ul id="missions"></ul>
     <button id="play" class="big">出發</button>
     <div class="row"><button id="shopBtn">商店</button><button id="editBtn">佈置</button><button id="codeBtn">存檔</button><button id="muteBtn">聲音開</button></div>
-    <div class="row purse"><div class="plate"><span class="coin" id="homeC">0</span></div><button id="wheelBtn"><canvas id="wheelI" width="80" height="80" aria-hidden="true"></canvas><span>轉盤<small id="wheelN"></small></span></button></div>
     <small>粉絲復刻原型，非官方。美術與聲音皆為重新製作。</small>
   </div>
 </main>
@@ -37,8 +36,6 @@
 <section id="shop" class="screen sheet full" hidden><div class="card"><h2>商店</h2><button id="shopX" class="x" aria-label="關閉">✕</button>
   <div class="row tabs" id="tabs"></div><div id="items"></div><div class="plate"><span class="coin" id="shopC">0</span></div></div>
   <div id="buy" class="sheet" role="dialog" aria-labelledby="buyN" hidden><div class="card end"><h2>確定購買？</h2><canvas id="buyC" width="560" height="260"></canvas><strong id="buyN"></strong><span class="coin" id="buyP"></span><p id="buyL"></p><div class="row"><button id="buyNo">取消</button><button id="buyOk" class="ok">確定購買</button></div></div></div></section>
-
-<section id="wheel" class="screen sheet" hidden><div class="card end"><h2>抽獎轉盤</h2><button id="wheelX" class="x" aria-label="關閉">✕</button><canvas id="wheelC" width="620" height="640"></canvas><p id="wheelR" aria-live="polite"></p><p id="wheelT"></p><button id="spin" class="big"></button></div></section>
 
 <section id="code" class="screen sheet" hidden><div class="card end"><h2>存檔碼</h2><button id="codeX" class="x" aria-label="關閉">✕</button>
   <div class="cbox" id="codeOut"><p>把代碼複製到記事本，換手機或進度不見時貼回來就能恢復。代碼只記到現在，之後有新進度要再複製一次。</p><textarea id="codeT" readonly rows="3" aria-label="你的存檔碼"></textarea><button id="codeCopy" class="ok">複製存檔碼</button></div>

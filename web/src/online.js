@@ -62,7 +62,9 @@ if (window.MD_FIREBASE && K && S) {
   };
 
   /* ---------- 排行榜 ---------- */
-  $('codeBtn').parentElement.insertAdjacentHTML('afterend', '<div class="row"><button id="rankBtn">排行榜</button></div>');
+  // 主頁面的木牌畫在畫布上，這裡放一顆透明按鈕蓋在上面
+  $('home').insertAdjacentHTML('beforeend', '<button id="rankBtn" aria-label="排行榜"></button>');
+  const seat = () => { const V = denView(innerWidth, innerHeight), [x, y, w, h] = BOARD, s = $('rankBtn').style, p = 6; s.left = V.cx + x * V.s - p + 'px'; s.top = V.cy + y * V.s - p + 'px'; s.width = w * V.s + p * 2 + 'px'; s.height = h * V.s + p * 2 + 'px'; }; seat(); addEventListener('resize', seat);
   document.body.insertAdjacentHTML('beforeend', `<section id="rank" class="screen sheet full" hidden><div class="card"><h2>排行榜</h2><button id="rankX" class="x" aria-label="關閉">✕</button>
     <div class="row tabs"><button data-k="hs">最高分</button><button data-k="far">最遠</button></div><div id="rankL"></div>
     <div id="rankMe"><p id="rankI"></p><form id="rankF"><input id="rankN" maxlength="20" placeholder="你的暱稱" aria-label="你的暱稱" autocomplete="off" enterkeyhint="done"><button class="ok">上榜</button></form><button id="rankE">改暱稱</button><p id="rankM" role="status"></p></div></div></section>`);

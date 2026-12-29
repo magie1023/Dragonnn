@@ -346,12 +346,12 @@ function hud() {
 }
 
 /* ---------- 畫面切換 ---------- */
-let back = 'home'; const SCR = ['home', 'shop', 'over', 'paused', 'revive', 'edit', 'wheel', 'code'];
-function show(id) { for (const k of SCR) $(k).hidden = k !== id; $('hud').hidden = !['hud', 'paused', 'revive'].includes(id); if (id === 'home') home(); if (id === 'shop') shop(); if (id === 'wheel') wheel(); if (id === 'code') codeOpen(); }
+let back = 'home'; const SCR = ['home', 'shop', 'over', 'paused', 'revive', 'edit', 'code'];
+function show(id) { for (const k of SCR) $(k).hidden = k !== id; $('hud').hidden = !['hud', 'paused', 'revive'].includes(id); if (id === 'home') home(); if (id === 'shop') shop(); if (id === 'code') codeOpen(); }
 function home() {
-  mode = 'home'; Snd.music = 'home'; const ms = today(); $('homeC').textContent = num(Save.d.coins);
+  mode = 'home'; Snd.music = 'home'; const ms = today();
   $('missions').innerHTML = '<li><b>每日任務</b><span>每項 ' + PAY + ' 金幣</span></li>' + ms.map(([k, n, max]) => { const v = Math.min(max, Math.floor(+Save.d.prog[k] || 0)); return `<li class="${v >= max ? 'fin' : ''}"><span>${n}</span><span>${v >= max ? '完成' : v + '/' + max}</span></li>`; }).join('');
-  const tx = Save.d.tix || 0, wi = $('wheelI').getContext('2d'); $('wheelN').textContent = `抽獎券 ${tx}/${SPIN}`; $('wheelBtn').classList.toggle('ready', tx >= SPIN); wi.setTransform(1, 0, 0, 1, 0, 0); wi.clearRect(0, 0, 80, 80); wi.translate(40, 42); wheelMini(wi, 36);
+  $('shopBtn').classList.toggle('dot', (Save.d.tix || 0) >= SPIN); // 抽獎券夠抽一次時，商店亮紅點
   $('muteBtn').textContent = Save.d.mute ? '聲音關' : '聲音開';
 }
 function down() { // 倒下：還有藥水就能復活
@@ -403,23 +403,23 @@ async function codeCopy() {
 async function codeCheck() { const v = $('codeP').value; if (!v.trim()) return codeSay('請先貼上存檔碼'); if (await window.MDOnline?.check(v)) return; const d = unpack(v); if (!d) return codeSay('這個存檔碼不完整或有錯，目前進度沒有改變'); $('codeP').blur(); codeAsk(d); }
 function codeUse() { if (!found) return; const o = askOpt; Save.d = found; o.before?.(); Save.write(); gobLook(); if (jobs) { jobs.push(...gobJobs()); setTimeout(warm, 60); } home(); codeOpen(); codeSay('進度恢復好了', true); }
 /* ---------- 抽獎轉盤 ---------- */
-let rot = 0, hot = -1, spinning = false;
-function wheelMini(c, R) { let a = -Math.PI / 2; for (const [, w, k] of WHEEL) { const b = a + w / 100 * TAU; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, R, a, b); c.fillStyle = k; c.fill(); a = b; } c.lineWidth = 4; c.strokeStyle = '#ffc928'; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.stroke(); shapeC(c, '#ffe98a', ell(0, 0, 8, 8), INK, 3); shapeC(c, '#e2321a', poly(0, -R + 10, -8, -R - 5, 8, -R - 5), INK, 2.5); }
+let rot = 0, hot = -1, spinning = false; const wheelOn = () => tab === 'wheel' && !$('shop').hidden;
 function wheelDraw() { const c = $('wheelC').getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 620, 640); c.translate(310, 335); wheelArt(c, 262, rot, T, Save.d.wear, hot); }
-function wheelText() { const n = Save.d.tix || 0; $('wheelT').textContent = `你有 ${n} 張抽獎券`; $('spin').disabled = spinning || n < SPIN; $('spin').textContent = spinning ? '轉動中' : n < SPIN ? `還差 ${SPIN - n} 張` : `抽一次（${SPIN} 張）`; $('wheelX').disabled = spinning; }
-function wheel() { hot = -1; $('wheelR').textContent = `集滿 ${SPIN} 張就能抽`; wheelText(); wheelDraw(); document.fonts?.load('20px "Lilita One"').then(() => { if (!$('wheel').hidden && !spinning) wheelDraw(); }).catch(() => {}); }
+function wheelText() { const n = Save.d.tix || 0; $('wheelT').textContent = `你有 ${n} 張抽獎券`; $('spin').disabled = spinning || n < SPIN; $('spin').textContent = spinning ? '轉動中' : n < SPIN ? `還差 ${SPIN - n} 張` : `抽一次（${SPIN} 張）`; for (const b of [$('shopX'), ...$('tabs').children]) b.disabled = spinning; }
+function wheel() { hot = -1; $('wheelR').textContent = `集滿 ${SPIN} 張就能抽`; wheelText(); wheelDraw(); document.fonts?.load('20px "Lilita One"').then(() => { if (wheelOn() && !spinning) wheelDraw(); }).catch(() => {}); }
 function spin() { // 停在哪個角度是均勻隨機，所以中獎機率等於格子大小；獎品先存檔再播動畫，中途關掉也不會不見
   const d = Save.d; if (spinning || (d.tix || 0) < SPIN) return; const at = Math.random() * 100; let i = 0, s = WHEEL[0][1]; while (at >= s && i < WHEEL.length - 1) s += WHEEL[++i][1];
   const p = WHEEL[i][0]; d.tix -= SPIN; if (p === 'pot') d.pot = pots() + 1; else { d.coins += p; d.total += p; } Save.write();
   spinning = true; hot = -1; $('wheelR').textContent = ''; wheelText(); const r0 = rot % TAU, r1 = Math.ceil(r0 / TAU) * TAU + (calm ? 1 : 6) * TAU - at / 100 * TAU, ms = calm ? 1200 : 4800, t0 = performance.now(); let peg = 0;
   const go = now => { const u = clamp((now - t0) / ms, 0, 1); rot = r0 + (r1 - r0) * (1 - (1 - u) ** 3.4); const q = Math.floor(rot / (TAU / 16)); if (q !== peg) { peg = q; Snd.play('peg'); }
-    if (u >= 1) { spinning = false; hot = i; $('wheelR').textContent = p === 'pot' ? '獲得 1 瓶復活藥水！' : `獲得 ${num(p)} 金幣！`; Snd.play('win'); wheelText(); const end = now + 2600, glowing = n => { if ($('wheel').hidden || spinning || hot < 0) return; wheelDraw(); if (n < end) requestAnimationFrame(glowing); }; glowing(now); return; }
+    if (u >= 1) { spinning = false; hot = i; $('wheelR').textContent = p === 'pot' ? '獲得 1 瓶復活藥水！' : `獲得 ${num(p)} 金幣！`; Snd.play('win'); $('shopC').textContent = num(d.coins); $('tabs').lastChild.classList.toggle('dot', d.tix >= SPIN); wheelText(); const end = now + 2600, glowing = n => { if (!wheelOn() || spinning || hot < 0) return; wheelDraw(); if (n < end) requestAnimationFrame(glowing); }; glowing(now); return; }
     wheelDraw(); requestAnimationFrame(go); };
   requestAnimationFrame(go);
 }
 let tab = 'up';
 function shop() {
-  const d = Save.d; $('shopC').textContent = num(d.coins); $('tabs').innerHTML = [['up', '能力'], ['look', '外觀'], ['den', '巢穴'], ['foe', '敵人']].map(([k, n]) => `<button data-tab="${k}" aria-pressed="${k === tab}">${n}</button>`).join('');
+  const d = Save.d; $('shopC').textContent = num(d.coins); $('tabs').innerHTML = [['up', '能力'], ['look', '外觀'], ['den', '巢穴'], ['foe', '敵人'], ['wheel', '轉盤']].map(([k, n]) => `<button data-tab="${k}" class="${k === 'wheel' && (d.tix || 0) >= SPIN ? 'dot' : ''}" aria-pressed="${k === tab}">${n}</button>`).join('');
+  if (tab === 'wheel') { $('items').innerHTML = '<div id="wheel"><canvas id="wheelC" width="620" height="640"></canvas><p id="wheelR" aria-live="polite"></p><p id="wheelT"></p><button id="spin" class="big"></button></div>'; return wheel(); }
   const card = (n, p, head, act, off, on, ic) => `<button class="item${on ? ' eq' : ''}" data-act="${act}" ${off ? 'disabled' : ''}><b>${head}</b><canvas width="200" height="120" data-ic="${ic}"></canvas><strong>${n}</strong><span>${p}</span></button>`, gold = c => `<i class="c"></i>${num(c)}`;
   const sw = s => { const [n, c, ks] = COLORS[s], src = { skin: k => SKINS[k][1], sec: k => SECS[k], stone: k => STONES[k][0], bg: k => BGS[k], gskin: k => GSKIN[k][0] }[s]; return `<div class="sw"><p>${n}<span>${gold(c)}</span></p><div>` + ks.map(k => { const own = k === FREE[s] || d.own[s + '-' + k]; return `<button data-act="col:${s}:${k}" aria-label="${n} ${CNAME[k]}${own ? '' : ' ' + c + ' 金幣'}" aria-pressed="${d.wear[s] === k}" class="${own ? 'own' : ''}" style="background:${src(k)}"></button>`; }).join('') + '</div></div>'; };
   const wares = SL => SL.map(([sl, tt]) => `<h3>${tt}</h3><div class="grid">` + LOOKS.filter(l => l[0] === sl).map(([s, k, n, c]) => { const own = !c || d.own[s + '-' + k], on = (d.wear[s] || 'none') === k; return card(n, '', on ? '使用中' : own ? '已擁有' : gold(c), `look:${s}:${k}`, 0, on, `look-${s}-${k}`); }).join('') + '</div>').join('');
@@ -459,11 +459,11 @@ function ask(act, src) {
 }
 const shut = () => { $('buy').hidden = true; want = null; };
 $('shop').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.tab) { tab = b.dataset.tab; shop(); $('items').scrollTop = 0; return; } const act = b.dataset.act; if (!act) return;
+  const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.id === 'spin') return spin(); if (b.dataset.tab) { tab = b.dataset.tab; shop(); $('items').scrollTop = 0; return; } const act = b.dataset.act; if (!act) return;
   const x = deal(act); if (x.bad || (x.wear && (Save.d.wear[x.wear[0]] || 'none') === x.wear[1])) return; x.c ? ask(act, b.querySelector('canvas')) : settle(act);
 });
 const on = (id, f) => $(id).addEventListener('click', () => { Snd.init(); f(); });
-on('buyOk', () => { const a = want; shut(); if (a) settle(a); }); on('buyNo', shut); on('dash', dash); on('play', start); on('again', start); on('shopBtn', () => { back = 'home'; show('shop'); }); on('shopX', () => { shut(); show(back); }); on('overHome', () => show('home')); on('wheelBtn', () => show('wheel')); on('codeBtn', () => show('code')); on('codeX', () => show('home')); on('codeCopy', codeCopy); on('codeGo', codeCheck); on('codeNo', () => { const o = askOpt; codeAsk(null); o.cancel?.(); }); on('codeYes', codeUse); on('wheelX', () => { if (!spinning) show('home'); }); on('spin', spin); on('revBtn', revive); on('revX', finish);
+on('buyOk', () => { const a = want; shut(); if (a) settle(a); }); on('buyNo', shut); on('dash', dash); on('play', start); on('again', start); on('shopBtn', () => { back = 'home'; show('shop'); }); on('shopX', () => { shut(); show(back); }); on('overHome', () => show('home')); on('codeBtn', () => show('code')); on('codeX', () => show('home')); on('codeCopy', codeCopy); on('codeGo', codeCheck); on('codeNo', () => { const o = askOpt; codeAsk(null); o.cancel?.(); }); on('codeYes', codeUse); on('revBtn', revive); on('revX', finish);
 on('muteBtn', () => { Save.d.mute = !Save.d.mute; Snd.mute(Save.d.mute); Save.write(); home(); });
 /* ---------- 佈置巢穴 ---------- */
 let sel = null, grab = null; const owned = () => Object.keys(SPOTS).filter(k => Save.d.den[k]);

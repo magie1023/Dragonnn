@@ -500,8 +500,9 @@ const WALL = new Set(['painting', 'window', 'lantern', 'pennant', 'crest', 'web'
 const deco = (c, k, t) => { if (LIVE.has(k)) DECO[k](c, t); else c.drawImage(sprite('de' + k, 164, 150, c => { c.translate(82, WALL.has(k) ? 75 : 115); DECO[k](c, 0); }), -82, WALL.has(k) ? -75 : -115, 164, 150); };
 const denView = (W, H) => { const land = W > H; return { s: land ? Math.min(H / 390, W / 760) : Math.min(W / 432, H / 700), cx: land ? W * .29 : W * .5, cy: land ? H * .5 : H * .35 }; };
 // 可擺放的範圍：直向橫向都看得到；地上的東西要站在地面，牆上的掛在龍的上方
-function denFit(k, x, y, V, H) { const top = V && H ? -V.cy / V.s : -240; x = Math.max(-196, Math.min(196, x)); if (WALL.has(k)) return [x, Math.max(Math.max(-215, top + 34), Math.min(-34, y))]; const lo = x < 40 ? -6 : x < 134 ? lerp(-4, 62, (x - 40) / 94) : 46; return [x, Math.max(lo, Math.min(160, y))]; }
+function denFit(k, x, y, V, H) { const top = V && H ? -V.cy / V.s : -240; x = Math.max(-196, Math.min(196, x)); if (WALL.has(k)) return [x, Math.max(Math.max(-215, top + 34), Math.min(-34, y))]; const lo = x < 40 ? -6 : x < 134 ? lerp(-4, 62, (x - 40) / 94) : 46, hi = V && H && V.cy < H * .4 ? Math.max(160, Math.min(190, (H - 292 - V.cy) / V.s)) : 160; return [x, Math.max(lo, Math.min(hi, y))]; } // 直拿時，地面可以擺到主頁面按鈕的上緣
 const denSpot = (d, k, V, H) => denFit(k, ...((d.place && d.place[k]) || SPOTS[k] || [0, 100]), V, H);
+const BOARD = [-211, -126, 88, 68]; // 排行榜木牌：左、上、寬、高
 function cave(c, W, H, t, d, sel, poke) {
   const V = denView(W, H), { s, cx, cy } = V, st = STONES[d.wear.stone] || STONES.teal, bg = BGS[d.wear.bg] || BGS.purple;
   c.fillStyle = vg(c, 0, H, bg, bg, '#000'); c.fillRect(0, 0, W, H);
@@ -515,8 +516,9 @@ function cave(c, W, H, t, d, sel, poke) {
   c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 2; c.beginPath(); for (let i = 0; i < 13; i++) { const x = -190 + i * 23; c.moveTo(x, 14); c.quadraticCurveTo(x + 7, 40, x - 2, 70); } c.stroke();
   const item = k => { const [x, y] = denSpot(d, k, V, H); c.save(); c.translate(x, y); if (!WALL.has(k)) { c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(0, 1, 26, 6, 0, 0, TAU); c.fill(); } if (sel === k) { const w = WALL.has(k); c.strokeStyle = '#ffe04a'; c.lineWidth = 3; c.setLineDash([8, 6]); c.lineDashOffset = -t * 24; c.beginPath(); c.roundRect(-46, w ? -46 : -88, 92, w ? 92 : 98, 12); c.stroke(); c.setLineDash([]); } if (d.flip && d.flip[k]) c.scale(-1, 1); deco(c, k, t); c.restore(); };
   const put = Object.keys(SPOTS).filter(k => d.den[k] && !(d.stow && d.stow[k])).map(k => [k, WALL.has(k) ? -999 : denSpot(d, k, V, H)[1]]).sort((a, b) => a[1] - b[1]); for (const [k, y] of put) if (y < 4) item(k);
-  // 立牌
-  shapeC(c, '#7a4a22', c => c.rect(-172, -62, 9, 58)); shapeC(c, vg(c, -96, -58, '#c98a45', '#8f5a26'), c => c.roundRect(-208, -96, 82, 38, 4), '#4a2608', 2); c.fillStyle = '#fff'; c.font = '18px "Lilita One",sans-serif'; c.textAlign = 'center'; c.fillText((d.far || 0) + ' m', -167, -71); c.textAlign = 'start';
+  // 立牌；網站版加高，上半寫排行榜，點了會打開
+  const rk = !!window.MDOnline, [bx, by, bw, bh] = BOARD; shapeC(c, '#7a4a22', c => c.rect(-172, -62, 9, 58)); shapeC(c, vg(c, rk ? by : -96, -58, '#c98a45', '#8f5a26'), c => rk ? c.roundRect(bx, by, bw, bh, 4) : c.roundRect(-208, -96, 82, 38, 4), '#4a2608', 2);
+  if (rk) { shapeC(c, vg(c, by, by + 29, '#ff8a2a', '#d9500c'), c => c.roundRect(bx + 3, by + 3, bw - 6, 27, 3), '#7a2f04', 1.5); c.fillStyle = '#fff'; c.font = '900 17px "Noto Sans TC","PingFang TC",sans-serif'; c.textAlign = 'center'; c.fillText('排行榜', bx + bw / 2, by + 23); } c.fillStyle = '#fff'; c.font = '18px "Lilita One",sans-serif'; c.textAlign = 'center'; c.fillText((d.far || 0) + ' m', -167, -71); c.textAlign = 'start';
   if (d.den.rug) shapeC(c, '#d8301f', poly(-122, -6, 74, -6, 88, 8, -136, 8), '#fff', 3); else { c.strokeStyle = '#c99a4a'; c.lineWidth = 3; c.beginPath(); for (let i = 0; i < 40; i++) { const x = -110 + i * 4.6; c.moveTo(x, -2); c.lineTo(x + (hash(i) - .5) * 30, 5 - hash(i + 4) * 9); } c.stroke(); }
   const n = Math.min(1, Math.sqrt((d.total || 0) / 6000)); if (n > .05) { for (let i = 0; i < 12 + n * 60; i++) coin2(c, -20 + (hash(i) - .5) * (130 + n * 90), 4 - hash(i + 50) * 16 * n * (1 - Math.abs(hash(i) - .5) * 2), i); }
   c.save(); c.translate(-26, 0 - n * 5); lying(c, { t: t * .15, wt: t * .55, look: d.wear, poke }, Math.sin(t * 1.6) * 2); c.restore();
