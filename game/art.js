@@ -408,6 +408,26 @@ function icon(c, k, t) { // 卷軸開出的道具
 }
 function potion(c) { for (const s of [-1, 1]) { c.save(); c.scale(s, 1); shapeC(c, '#fff', c => { c.moveTo(16, 2); c.quadraticCurveTo(26, -26, 50, -26); c.quadraticCurveTo(46, -14, 42, -12); c.quadraticCurveTo(38, 0, 32, 0); c.quadraticCurveTo(26, 10, 16, 8); }, '#8890a8', 2); c.restore(); } shapeC(c, 'rgba(255,255,255,.75)', ell(0, 10, 27, 26), '#6b6f7c', 2.5); shapeC(c, '#ff3b2a', c => { c.arc(0, 10, 23, -.25, Math.PI + .25); c.closePath(); }, INK, 0); shapeC(c, '#e8e8ee', c => c.rect(-9, -26, 18, 13), '#6b6f7c', 2); shapeC(c, '#b9793a', c => c.roundRect(-11, -36, 22, 12, 4), INK, 2); shapeC(c, '#fff', c => { c.moveTo(0, 24); c.bezierCurveTo(-22, 6, -8, -6, 0, 5); c.bezierCurveTo(8, -6, 22, 6, 0, 24); }, INK, 0); }
 
+// 成就徽章：圓底看稀有度（0 銅、1 銀、2 金、3 彩色），沒達成是灰底剪影，隱藏的只畫問號
+const TIER = [['#ffd9b0', '#d08a4a', '#8a4a1c', '#5e2f10'], ['#ffffff', '#c3ccd8', '#8490a2', '#4f5968'], ['#fff6b8', '#ffc928', '#dd930a', '#8f5606'], ['#fff', '#fff', '#fff', '#5a3a8a']];
+const BADGE = {
+  far: c => { c.translate(18.5, 15); c.scale(.56, .56); wing(c, .05, 0, SKINS.red, SECS.sand); },
+  gobs: c => { c.scale(1.02, 1.02); goblin(c, { x: -1, y: 28, s: 0, run: 0 }, 0, {}); },
+  booms: c => barrel(c, -1, 3, 0, -.12, .92),
+  heaven: c => { const B = [[-13, 5, 9], [-4, -5, 11], [9, -2, 9], [15, 7, 7], [2, 7, 10]]; for (const [f, e] of [['#5b7fb0', 2], ['#fff', 0]]) { c.fillStyle = f; c.beginPath(); for (const [x, y, r] of B) { c.moveTo(x + r + e, y); c.arc(x, y, r + e, 0, TAU); } c.fill(); } c.fillStyle = '#cfe0f5'; c.beginPath(); c.ellipse(0, 12, 14, 3, 0, 0, TAU); c.fill(); },
+  revs: c => { c.translate(0, 2); c.scale(.55, .55); potion(c); }
+};
+function medal(cv, k, tier, ok, veil) { // 以 66 單位見方來畫
+  const c = cv.getContext('2d'), z = cv.width / 66, T = TIER[tier]; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.setTransform(z, 0, 0, z, cv.width / 2, cv.height / 2);
+  const disc = (r, f) => { c.fillStyle = f; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); }, rad = (...s) => { const q = c.createRadialGradient(-8, -10, 2, 0, 0, 30); s.forEach((k, i) => q.addColorStop(i / (s.length - 1), k)); return q; };
+  disc(32, veil ? '#7a6650' : T[3]);
+  if (veil) { disc(29, '#8f7657'); disc(25, '#b39a7c'); c.fillStyle = '#f0e2cb'; c.font = '900 34px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', 0, 2); return; }
+  if (tier === 3) { for (let i = 0; i < 60; i++) { c.fillStyle = `hsl(${i * 6} 95% ${ok ? 60 : 70}%)`; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 30, i * TAU / 60, (i + 1.3) * TAU / 60); c.fill(); } disc(26, rad('rgba(255,255,255,.95)', 'rgba(255,255,255,.55)', 'rgba(255,255,255,.05)')); }
+  else { disc(30, T[2]); disc(26, ok ? rad(T[0], T[1], T[2]) : '#b8a084'); }
+  if (ok) { c.save(); c.beginPath(); c.arc(0, 0, 26, 0, TAU); c.clip(); BADGE[k](c); c.restore(); return; }
+  const s = document.createElement('canvas'), q = s.getContext('2d'); s.width = s.height = cv.width; q.setTransform(z, 0, 0, z, s.width / 2, s.width / 2); q.save(); q.beginPath(); q.arc(0, 0, 26, 0, TAU); q.clip(); BADGE[k](q); q.restore(); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#7d6348'; q.fillRect(0, 0, s.width, s.width); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(s, 0, 0);
+}
+
 /* ---------- 戶外場景 ---------- */
 const SKY = {
   dawn: { a: '#ff7a1c', b: '#ffc04a', m: ['#f3cf96', '#c48a4a', '#8a5626'], f: ['#b98540', '#8a5c2a'], haze: '#a8788a', cl: ['#fff', '#f3d3cf'] },
