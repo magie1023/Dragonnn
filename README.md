@@ -8,3 +8,5 @@ Mad Dragon 粉絲復刻版（非官方），美術與聲音皆為重新製作。
 
 改完後在 `web/` 執行 `npm install` 和 `npm run build`，再推上 `main`。
 `web/firestore.rules` 有改時，要另外貼到 Firebase 主控台的 Firestore「規則」頁發布。
+
+新增兌換碼：在 `web/` 執行 `node gift.mjs 兌換碼`，把印出的雜湊和獎勵加到 `game/game.js` 的 `GIFTS` 最後面（只能往後加）。

@@ -474,6 +474,19 @@ function icon(c, k, t) { // 卷軸開出的道具
 function potion(c) { for (const s of [-1, 1]) { c.save(); c.scale(s, 1); shapeC(c, '#fff', c => { c.moveTo(16, 2); c.quadraticCurveTo(26, -26, 50, -26); c.quadraticCurveTo(46, -14, 42, -12); c.quadraticCurveTo(38, 0, 32, 0); c.quadraticCurveTo(26, 10, 16, 8); }, '#8890a8', 2); c.restore(); } shapeC(c, 'rgba(255,255,255,.75)', ell(0, 10, 27, 26), '#6b6f7c', 2.5); shapeC(c, '#ff3b2a', c => { c.arc(0, 10, 23, -.25, Math.PI + .25); c.closePath(); }, INK, 0); shapeC(c, '#e8e8ee', c => c.rect(-9, -26, 18, 13), '#6b6f7c', 2); shapeC(c, '#b9793a', c => c.roundRect(-11, -36, 22, 12, 4), INK, 2); shapeC(c, '#fff', c => { c.moveTo(0, 24); c.bezierCurveTo(-22, 6, -8, -6, 0, 5); c.bezierCurveTo(8, -6, 22, 6, 0, 24); }, INK, 0); }
 
 // 成就徽章：圓底看稀有度（0 銅、1 銀、2 金、3 彩色），沒達成是灰底剪影，隱藏的只畫問號
+// 排行榜頭像，以 110 單位見方來畫：副色外框、巢穴岩石底、龍頭；帽子掛在左上角，尾巴從右下角翹起來
+function avatar(cv, L) {
+  const c = cv.getContext('2d'), z = cv.width / 110, o = { look: { ...L, hat: 'none' }, t: .3, jaw: 0 }, k = skin(o), s = sec(o), st = STONES[L.stone] || STONES.teal, box = c => c.roundRect(13, 17, 80, 80, 7); c.setTransform(z, 0, 0, z, 0, 0); c.clearRect(0, 0, 110, 110);
+  c.save(); c.beginPath(); box(c); c.fillStyle = vg(c, 17, 97, ...st); c.fill(); c.clip();
+  c.strokeStyle = st[1]; c.globalAlpha = .55; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); for (const [x, y, r] of [[72, 34, 17], [94, 60, 15], [30, 46, 14], [60, 90, 20]]) { c.moveTo(x + r, y); c.arc(x, y, r, 0, -Math.PI * .8, true); } c.stroke(); c.globalAlpha = 1;
+  c.translate(41, 61); c.scale(.93, .93); hide(c, [[-66, 78, 26], [-46, 48, 23], [-26, 18, 17], [-6, 0, 11.5]], k, s, 0); head(c, o); c.restore();
+  const rim = () => { for (const [q, w] of [[INK, 7.4], [s, 4.6]]) { c.strokeStyle = q; c.lineWidth = w; c.beginPath(); box(c); c.stroke(); } }; rim();
+  // 尾巴根從下框後面伸出來，尾端越過右框往上翹；會垂下來的裝飾翻到外側，太寬的縮小，才不會蓋住臉
+  const m = L.tail, out = ['bell', 'lamp', 'balloon'].includes(m), q = { scorpion: .8, peacock: .7, fin: .78, bow: .85, balloon: .8 }[m] || 1, tip = () => { c.save(); if (m === 'bell') c.translate(10, -3); if (m === 'bow') c.translate(3, 0); if (m === 'balloon' || m === 'lamp') c.translate(-4, 0); c.scale(out ? -q : q, q); if (m === 'scorpion') c.rotate(-.55); tailTip(c, o, 0, 0, Math.PI / 2); c.restore(); };
+  c.save(); c.translate(95, 75); c.scale(.62, .62); if (!out) tip(); c.save(); c.beginPath(); c.rect(-90, -20, 130, 55); c.clip(); hide(c, [[0, -4, 2.6], [-1, 6, 4.6], [-10, 15, 6.6], [-26, 22, 9], [-42, 36, 12]], k, s, 9); c.restore(); if (out) tip(); c.restore();
+  for (const [q, w] of [[INK, 7.4], [s, 4.6]]) { c.strokeStyle = q; c.lineWidth = w; c.lineCap = 'butt'; c.beginPath(); c.moveTo(24, 97); c.lineTo(82, 97); c.stroke(); }
+  const h = SIDE[L.hat]; if (h) { c.save(); c.translate({ santa: 31, afro: 26, wizard: 33 }[L.hat] || 23, L.hat === 'halo' ? 20 : 27); c.rotate(-.3); c.scale(.64, .64); if (L.hat === 'mouse') { c.scale(1.15, 1.15); mouseEar(c, 13, -3, 6.8, 10.8, .3, true); for (const [q, w] of [['#45454d', 6], ['#a0a0a7', 3.4]]) { c.strokeStyle = q; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.ellipse(1, 9, 17, 14, 0, Math.PI * 1.02, TAU * .99); c.stroke(); } mouseEar(c, -8, -2, 9.2, 12.8, -.25); } else h(c, .3); c.restore(); }
+}
 const TIER = [['#ffd9b0', '#d08a4a', '#8a4a1c', '#5e2f10'], ['#ffffff', '#c3ccd8', '#8490a2', '#4f5968'], ['#fff6b8', '#ffc928', '#dd930a', '#8f5606'], ['#fff', '#fff', '#fff', '#5a3a8a']];
 const BADGE = {
   far: c => { c.translate(18.5, 15); c.scale(.56, .56); wing(c, .05, 0, SKINS.red, SECS.sand); },

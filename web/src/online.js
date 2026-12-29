@@ -42,9 +42,15 @@ if (window.MD_FIREBASE && K && S) {
     if (K.mode !== 'home') return soon(8000); asking = true; K.show('code');
     K.codeAsk(d, { title: '兩支手機的進度不一樣', note: '選一份留下，另一份會被蓋掉。', no: '用這支手機的', yes: '用雲端的', col: '雲端', before() { asking = false; adopt(c); }, cancel() { asking = false; best(S.d, d); S.write(); me.rev = c.rev; me.last = null; keep(); K.codeSay('好，保留這支手機的進度', true); soon(100); } });
   }
-  async function score() { // 只在創新高時上傳；太快或被擋下時，下次同步會再試
-    if (!me.name) return; const hs = Math.floor(S.d.hs || 0), far = Math.floor(S.d.far || 0), k = me.name + '|' + hs + '|' + far; if (k === me.sent) return;
-    const r = doc(db, 'scores', me.pid), old = (await wait(getDoc(r))).data(); await wait(setDoc(r, { name: me.name, hs: Math.max(hs, old?.hs || 0), far: Math.max(far, old?.far || 0), at: serverTimestamp() })); me.sent = k; keep(); cache = {};
+  // 排行榜只在創新高、改暱稱或換造型時上傳；太快或被擋下時，下次同步會再試。只換造型的話等 20 秒，連續換好幾次只寫最後一次
+  let dressT = 0, hurry = false, noLook = 0; const dressed = () => me.name && me.look !== K.myFace() && Date.now() > noLook;
+  async function score() {
+    if (!me.name) return; const hs = Math.floor(S.d.hs || 0), far = Math.floor(S.d.far || 0), k = me.name + '|' + hs + '|' + far, look = K.myFace(), rec = k !== me.sent; if (!rec && !dressed()) return;
+    if (!rec && !(hurry && ['home', 'over'].includes(K.mode))) { if (!hurry) { clearTimeout(dressT); dressT = setTimeout(() => { hurry = true; sync(); }, 20000); } return; } // 飛到一半不寫，免得影響新紀錄的時間檢查
+    const r = doc(db, 'scores', me.pid), old = (await wait(getDoc(r))).data(), base = { name: me.name, hs: Math.max(hs, old?.hs || 0), far: Math.max(far, old?.far || 0), at: serverTimestamp() }; clearTimeout(dressT); hurry = false;
+    if (old?.look || Date.now() > noLook) try { await wait(setDoc(r, { ...base, look })); me.look = look; } catch (e) { // 規則還沒更新時不能寫造型，成績要照樣上傳
+      if (!denied(e) || old?.look) throw e; if (rec) await wait(setDoc(r, base)); noLook = Date.now() + 6e5; } else await wait(setDoc(r, base));
+    me.sent = k; keep(); cache = {};
   }
 
   /* ---------- 存檔畫面：改成短碼 ---------- */
@@ -58,7 +64,7 @@ if (window.MD_FIREBASE && K && S) {
         const u = await login(), snap = await wait(getDoc(doc(db, 'saves', code))), c = snap.exists() ? snap.data() : null, d = c && K.unpack(c.data); if (!d) { K.codeSay('找不到這組存檔碼，目前進度沒有改變'); return true; }
         if (code === me.code && c.data === K.pack(S.d)) { K.codeSay('這就是你現在的進度', true); return true; }
         const s = await wait(getDoc(doc(db, 'scores', c.pid)));
-        if (code === me.code) best(d, S.d); K.codeAsk(d, { before() { me = { code, pid: c.pid, rev: c.rev, last: c.data, name: s.data()?.name, link: true }; keep(); link(u, code).then(() => { delete me.link; keep(); }).catch(() => {}); } });
+        if (code === me.code) best(d, S.d); K.codeAsk(d, { before() { me = { code, pid: c.pid, rev: c.rev, last: c.data, name: s.data()?.name, look: s.data()?.look, link: true }; keep(); link(u, code).then(() => { delete me.link; keep(); }).catch(() => {}); } });
       } catch { K.codeSay('連不上雲端，請檢查網路後再試'); } return true;
     }
   };
@@ -82,12 +88,12 @@ if (window.MD_FIREBASE && K && S) {
     const k = by, n = ++turn; for (const b of $('rank').querySelectorAll('.tabs button')) b.setAttribute('aria-pressed', b.dataset.k === k); foot(cache[k]); if (!cache[k]) $('rankL').replaceChildren(el('p', 'wait', '載入中…'));
     try {
       const r = await load(k); if (n !== turn) return; let last = null, place = 0; const ol = document.createElement('ol');
-      r.list.forEach((x, i) => { if (x[k] !== last) { place = i + 1; last = x[k]; } const li = el('li', (x.id === me.pid ? 'me ' : '') + (place < 4 ? 'p' + place : ''), ''); li.append(el('i', '', place), el('b', '', String(x.name).slice(0, 24)), el('span', '', val(k, +x[k]))); ol.append(li); });
+      r.list.forEach((x, i) => { if (x[k] !== last) { place = i + 1; last = x[k]; } const li = el('li', (x.id === me.pid ? 'me ' : '') + (place < 4 ? 'p' + place : ''), ''); li.append(el('i', '', place), K.face(x.id === me.pid ? K.myFace() : x.look), el('b', '', String(x.name).slice(0, 24)), el('span', '', val(k, +x[k]))); ol.append(li); });
       $('rankL').replaceChildren(r.list.length ? ol : el('p', 'wait', '還沒有人上榜，來當第一個吧')); foot(r);
     } catch { if (n === turn) $('rankL').replaceChildren(el('p', 'wait', '連不上排行榜，請檢查網路後再試')); }
   }
   const tap = (id, f) => $(id).addEventListener('click', f);
-  tap('rankBtn', () => { edit = false; say(''); K.show('rank'); rank(); }); tap('rankX', () => { $('rankN').blur(); K.show('home'); }); tap('rankE', () => { edit = true; $('rankN').value = me.name; foot(); $('rankN').focus(); });
+  tap('rankBtn', () => { edit = false; say(''); K.show('rank'); rank(); if (dressed()) { hurry = true; soon(100); } }); tap('rankX', () => { $('rankN').blur(); K.show('home'); }); tap('rankE', () => { edit = true; $('rankN').value = me.name; foot(); $('rankN').focus(); });
   $('rank').querySelector('.tabs').addEventListener('click', e => { const k = e.target.dataset?.k; if (k) { by = k; say(''); rank(); } });
   $('rankF').addEventListener('submit', async e => {
     e.preventDefault(); const name = [...$('rankN').value.normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, 10).join(''); if (!name) return say('請先輸入暱稱'); if (busy) return say('進度同步中，請再按一次'); const b = $('rankF').querySelector('button'), was = me.name; b.disabled = true; say('上傳中…'); busy = true;

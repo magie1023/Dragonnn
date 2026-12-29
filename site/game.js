@@ -389,6 +389,7 @@ function home() {
 let page = 'set';
 // 「更新」欄的內容，新的寫在最上面，版本號接著往上加。只寫「新增」的內容，調整和修改不寫。彩蛋、隱藏成就和成就送的外觀不要寫進來
 const NEWS = [
+  ['v0.16', '新增「兌換碼」和排行榜頭像'],
   ['v0.15', '新增「墨黑」龍'],
   ['v0.14', '新增更多龍的顏色'],
   ['v0.13', '新增「設置」和「更新」'],
@@ -427,7 +428,7 @@ function finish() {
    格式：MD + 英文數字。內容是整份進度壓成的位元組，最後 3 個是檢查碼。物品用 BOOK 裡的順序編號，所以 BOOK 只能在最後面加新物品，不能插隊、改名或刪除，否則舊的存檔碼會對不上。商店加了新物品也要加進 BOOK（寫成新的一段，例如 " horn:new1,new2"）。
    讀回來時只收認得的物品，數字限制範圍，貼到壞掉或亂改的代碼也不會弄壞遊戲 */
 const BOOK = 'horn:bone,gold,bull,ram,flame,antler,unicorn,demon hat:none,party,chef,cowboy,santa,pirate,tophat,viking,afro,wizard,crown tail:spade,mace,flame,ribbon,bow,heart,bell,balloon,fox,fin,lamp,scorpion,star,gem,peacock claw:bone,iron,gold,bear,web,hook,saber,crystal,flip,sneaker,rain,bunny,cowboy,jester,roller,armor ghat:cap,bald,bucket,party,chef,frog,cowboy,santa,pumpkin,pirate,viking,crown gfit:tunic,prison,beach,suit,ninja,bones,knight,hero gear:none,clown,mustache,patch,beard,shades garm:spear,pan,fish,fork,mallet,umbrella jet:rocket,firework,double,broom,cloud,plane,angel,phoenix blaze:orange,blue,green,pink,white,black,rainbow bolt:purple,yellow,blue,green,red,rainbow skin:red,rose,orange,blue,coal,white,jade,violet sec:sand,pink,yellow,sky,ash,wine stone:teal,ochre,mauve,blue,moss,clay,ice,lava,gold bg:purple,brown,maroon,navy,forest,black,dusk,aqua,plum gskin:green,blue,purple,pink,gray,orange den:fern,mushroom,torch,tulip,campfire,rug,crystal,chest,ruby,banner,statue,throne,daisy,cactus,pumpkin,glowcap,cake,bigteddy,nest,cauldron,bookshelf,pond,xmas,swordrock,armorset,hoard,web,bats,pennant,lantern,skullwall,painting,window,crest hat:mouse,halo skin:gold,lime,aqua,pink,brown,lilac sec:white,orange,mint,lilac,navy,coal skin:onyx'.split(' ').flatMap(g => { const [a, l] = g.split(':'); return l.split(',').map(b => [a, b]); }), PAGE = Object.fromEntries(BOOK.map(([a, b], i) => [a + '-' + b, i]));
-const AZ = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', NUMS = ['coins', 'total', 'far', 'hs', 'tix', 'pot'], EXTRA = ['gobs', 'booms', 'heaven', 'revs'], POWS = ['hp', 'fly', 'fire', 'rage', 'magnet', 'rocket', 'shield'], EPOCH = Date.UTC(2026, 0, 1), DAY = 864e5;
+const AZ = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', NUMS = ['coins', 'total', 'far', 'hs', 'tix', 'pot'], EXTRA = ['gobs', 'booms', 'heaven', 'revs', 'gifts'], POWS = ['hp', 'fly', 'fire', 'rage', 'magnet', 'rocket', 'shield'], EPOCH = Date.UTC(2026, 0, 1), DAY = 864e5;
 const sumOf = a => { let h = 2166136261; for (const b of a) h = Math.imul(h ^ b, 16777619); h ^= h >>> 15; return [h & 255, h >> 8 & 255, h >> 16 & 255]; };
 function pack(d) {
   const a = [], put = v => { v = Math.max(0, Math.floor(v) || 0); while (v > 127) { a.push(v % 128 + 128); v = Math.floor(v / 128); } a.push(v); }, list = l => { put(l.length); l.forEach(put); }, base = fresh().wear, z = v => { v = Math.round(v); return v < 0 ? -v * 2 - 1 : v * 2; };
@@ -463,6 +464,29 @@ async function codeCopy() {
 }
 async function codeCheck() { const v = $('codeP').value; if (!v.trim()) return codeSay('請先貼上存檔碼'); if (await window.MDOnline?.check(v)) return; const d = unpack(v); if (!d) return codeSay('這個存檔碼不完整或有錯，目前進度沒有改變'); $('codeP').blur(); codeAsk(d); }
 function codeUse() { if (!found) return; const o = askOpt; Save.d = found; o.before?.(); Save.write(); gobLook(); if (jobs) { jobs.push(...gobJobs()); setTimeout(warm, 60); } home(); codeOpen(); codeSay('進度恢復好了', true); }
+/* ---------- 兌換碼 ----------
+   這裡只放雜湊，不放兌換碼本身；用 web/gift.mjs 產生。給的東西可以寫 coins 金幣、pot 復活藥水、tix 抽獎券、item 物品（BOOK 的種類-編號，例如 'hat-crown'、'den-cake'）。
+   用過哪些記在存檔的 gifts，一個位元代表一個兌換碼，所以只能往後加，不能插隊或刪除；要停用就加 off: true。最多 29 個，再多要另開一個存檔欄位 */
+const GIFTS = [
+  { h: '2f0d9a7e00bedaf3a9ef469838741579', coins: 500 }];
+const giftSay = (t, good) => { $('giftM').textContent = t; $('giftM').classList.toggle('good', !!good); };
+async function gift() {
+  const t = $('giftI').value.normalize('NFKC').toUpperCase().replace(/[\s-]/g, ''); if (!t) return giftSay('請先輸入兌換碼'); $('giftI').blur(); $('giftB').disabled = true; giftSay('確認中…', true);
+  try {
+    const E = new TextEncoder(), k = await crypto.subtle.importKey('raw', E.encode(t), 'PBKDF2', false, ['deriveBits']), h = [...new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: E.encode('nest-gift-1'), iterations: 150000 }, k, 128))].map(b => b.toString(16).padStart(2, '0')).join('');
+    const i = GIFTS.findIndex(q => q.h === h), q = GIFTS[i], d = Save.d, bit = 2 ** i; if (!q || q.off) return giftSay('沒有這個兌換碼，請檢查有沒有打錯'); if (Math.floor((d.gifts || 0) / bit) % 2) return giftSay('這個兌換碼已經用過了');
+    const got = []; d.gifts = (d.gifts || 0) + bit; if (q.coins) { d.coins += q.coins; d.total += q.coins; got.push(num(q.coins) + ' 金幣'); } if (q.pot) { d.pot = pots() + q.pot; got.push(`復活藥水 ${q.pot} 瓶`); } if (q.tix) { d.tix = (d.tix || 0) + q.tix; got.push(`抽獎券 ${q.tix} 張`); }
+    if (q.item) { const [a, b] = q.item.split('-'); got.push(`「${deal(a === 'den' ? 'den:' + b : (COLORS[a] ? 'col:' : 'look:') + a + ':' + b).n}」`); if (a === 'den') d.den[b] = 1; else d.own[q.item] = 1; }
+    Save.write(); $('giftI').value = ''; giftSay('兌換成功，獲得 ' + got.join('、'), true);
+  } catch { giftSay('現在沒辦法兌換，請稍後再試'); } finally { $('giftB').disabled = false; }
+}
+/* ---------- 頭像 ---------- */
+// 排行榜頭像要用的造型，寫成一串，例如 red.sand.bone.none.spade.orange.teal；新的項目只能往後加。認不得的就用預設
+const FACE = ['skin', 'sec', 'horn', 'hat', 'tail', 'blaze', 'stone'], faces = new Map(), myFace = () => FACE.map(k => Save.d.wear[k] || fresh().wear[k]).join('.');
+function face(t) { // 回傳畫好的畫布，同樣的造型只畫一次
+  const v = String(t || '').split('.'), w = fresh().wear; FACE.forEach((k, i) => { if (PAGE[k + '-' + v[i]] != null) w[k] = v[i]; }); const key = FACE.map(k => w[k]).join('.'); let s = faces.get(key); if (!s) { if (faces.size > 60) faces.clear(); s = document.createElement('canvas'); s.width = s.height = 180; avatar(s, w); faces.set(key, s); }
+  const c = document.createElement('canvas'); c.width = c.height = 180; c.getContext('2d').drawImage(s, 0, 0); return c;
+}
 /* ---------- 抽獎轉盤 ---------- */
 let rot = 0, hot = -1, spinning = false; const wheelOn = () => tab === 'wheel' && !$('shop').hidden;
 function wheelDraw() { const c = $('wheelC').getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 620, 640); c.translate(310, 335); wheelArt(c, 262, rot, T, Save.d.wear, hot); }
@@ -525,7 +549,7 @@ $('shop').addEventListener('click', e => {
 });
 const on = (id, f) => $(id).addEventListener('click', () => { Snd.init(); f(); });
 on('buyOk', () => { const a = want; shut(); if (a) settle(a); }); on('buyNo', shut); on('dash', dash); on('play', start); on('again', start); on('shopBtn', () => { back = 'home'; show('shop'); }); on('shopX', () => { shut(); show(back); }); on('overHome', () => show('home')); on('codeBtn', () => show('code')); on('codeX', () => show('home')); on('codeCopy', codeCopy); on('codeGo', codeCheck); on('codeNo', () => { const o = askOpt; codeAsk(null); o.cancel?.(); }); on('codeYes', codeUse); on('revBtn', revive); on('revX', finish);
-on('muteBtn', () => { Save.d.mute = !Save.d.mute; if (!Save.d.mute) { Snd.shut(); Snd.init(); } Snd.mute(Save.d.mute); Save.write(); opt(); }); on('dotBtn', () => { Save.d.nodot = !Save.d.nodot; Save.write(); opt(); }); on('optBtn', () => { page = 'set'; show('opt'); }); on('optX', () => show('home')); $('optT').addEventListener('click', e => { if (e.target.dataset.k) { page = e.target.dataset.k; opt(); $('optB').scrollTop = 0; } });
+on('muteBtn', () => { Save.d.mute = !Save.d.mute; if (!Save.d.mute) { Snd.shut(); Snd.init(); } Snd.mute(Save.d.mute); Save.write(); opt(); }); on('dotBtn', () => { Save.d.nodot = !Save.d.nodot; Save.write(); opt(); }); on('optBtn', () => { page = 'set'; $('giftI').value = ''; giftSay(''); show('opt'); }); $('giftF').addEventListener('submit', e => { e.preventDefault(); gift(); }); on('optX', () => show('home')); $('optT').addEventListener('click', e => { if (e.target.dataset.k) { page = e.target.dataset.k; opt(); $('optB').scrollTop = 0; } });
 /* ---------- 佈置巢穴 ---------- */
 let sel = null, grab = null; const owned = () => Object.keys(SPOTS).filter(k => Save.d.den[k]);
 function tray() {
@@ -550,7 +574,7 @@ on('edStow', () => { const d = Save.d; if (!sel) return; if (d.stow[sel]) delete
 on('edFlip', () => { const d = Save.d; if (!sel) return; if (d.flip[sel]) delete d.flip[sel]; else d.flip[sel] = 1; Save.write(); });
 const pause = () => { if (mode === 'run') { mode = 'pause'; hold = false; show('paused'); } }; on('pauseBtn', pause); on('resume', () => { mode = 'run'; show('hud'); }); on('quit', finish);
 let pid = null; cv.addEventListener('pointerdown', e => { e.preventDefault(); pid = e.pointerId; mode === 'edit' ? pickUp(e) : mode === 'home' ? poke(e) : press(); }); addEventListener('pointermove', e => { if (mode === 'edit' && e.pointerId === pid) dragTo(e); }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerId === pid) { hold = false; pid = null; if (grab) { grab = null; Save.write(); } } });
-document.addEventListener('touchstart', e => { if (e.target === cv) e.preventDefault(); }, { passive: false }); document.addEventListener('contextmenu', e => { if (e.target.tagName !== 'TEXTAREA') e.preventDefault(); });
+document.addEventListener('touchstart', e => { if (e.target === cv) e.preventDefault(); }, { passive: false }); document.addEventListener('contextmenu', e => { if (!['TEXTAREA', 'INPUT'].includes(e.target.tagName)) e.preventDefault(); });
 addEventListener('keydown', e => { if (e.repeat || !['run', 'pause'].includes(mode)) return; if (mode === 'run' && (e.code === 'Space' || e.code === 'ArrowUp')) { e.preventDefault(); press(); } if (e.code === 'KeyP') mode === 'pause' ? $('resume').click() : pause(); }); for (const n of ['touchend', 'pointerup', 'keydown']) addEventListener(n, () => { if (!Snd.ac || Snd.bad || Snd.ac.state !== 'running') Snd.init(); }); /* 手機要先碰一下畫面才准出聲 */ addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'ArrowUp') hold = false; });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); Snd.keep = true; Snd.shut(); } });
 
@@ -577,7 +601,7 @@ function warm() {
 }
 function gobJobs() { const c = document.createElement('canvas').getContext('2d'), out = []; for (const o of [{}, { pack: true }, { spear: true }, { big: true }]) for (const burnt of [false, true]) { out.push(() => gobFast(c, { ...o, burnt, x: 0, y: 0, s: 0, st: 'fly' }, 0)); if (!burnt) for (let q = -2; q <= 2; q++) out.push(() => gobFast(c, { ...o, x: 0, y: 0, st: 'run', s: Math.asin(q / 2) }, 0)); } return out; }
 Save.onload = () => { gobLook(); if (mode === 'home') { if (!$('shop').hidden) shop(); home(); } };
-window.MDKit = { pack, unpack, codeAsk, codeSay, codeOpen, show, home, num, SCR, get mode() { return mode; } }; // 給獨立網站版的 online.js 用
+window.MDKit = { face, myFace, pack, unpack, codeAsk, codeSay, codeOpen, show, home, num, SCR, get mode() { return mode; } }; // 給獨立網站版的 online.js 用
 window.__md = { get G() { return G; }, get mode() { return mode; }, press, release() { hold = false; }, start, step, fx, hatch, draw, revive, finish, danger, PLANS };
 gobLook(); show('home'); requestAnimationFrame(loop); Save.cloud(); setTimeout(warm, 60);
 }

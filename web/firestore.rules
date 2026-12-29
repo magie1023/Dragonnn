@@ -30,10 +30,12 @@ service cloud.firestore {
     // 排行榜：大家都能看，只能改自己的，而且數字要合理
     match /scores/{pid} {
       function sane(d) {
-        return d.keys().hasOnly(['name', 'hs', 'far', 'at']) && d.keys().hasAll(['name', 'hs', 'far', 'at'])
+        return d.keys().hasOnly(['name', 'hs', 'far', 'at', 'look']) && d.keys().hasAll(['name', 'hs', 'far', 'at'])
           && d.name is string && d.name.size() >= 1 && d.name.size() <= 24
           && d.hs is int && d.far is int && d.far >= 0 && d.far <= 100000
-          && d.hs >= 0 && d.hs <= d.far * 8 + 1000 && d.at == request.time;
+          && d.hs >= 0 && d.hs <= d.far * 8 + 1000 && d.at == request.time
+          // 頭像用的造型代號，可以沒有
+          && (!('look' in d) || (d.look is string && d.look.size() <= 100 && d.look.matches('[a-z.]+')));
       }
       function secs() { return (request.time.toMillis() - resource.data.at.toMillis()) / 1000; }
       allow read: if me();
