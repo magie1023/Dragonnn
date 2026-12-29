@@ -250,7 +250,8 @@ const TAIL = {
 function tailTip(c, o, x, y, r) {
   c.save(); c.translate(x, y); c.rotate(r); const m = o.look.tail; if (TAIL[m]) { TAIL[m](c, o.wt ?? o.t, r, o); c.restore(); return; }
   if (m === 'mace') { for (let i = 0; i < 8; i++) { c.save(); c.rotate(i * TAU / 8); shapeC(c, '#e8e2d2', poly(-4, -7, 4, -7, 0, -16), INK, 1); c.restore(); } shapeC(c, '#8d99a8', ell(0, 0, 9, 9), INK, 1.5); }
-  else if (m === 'flame') { c.rotate(-r); flame(c, -3, 0, 13, o.t); } else shapeC(c, sec(o), poly(6, -3, -6, -11, -17, 1, -4, 7), skin(o)[2], 1.5);
+  else if (m === 'flame') { c.rotate(-r); flame(c, -3, 0, 13, o.t, blaze(o.look.blaze, o.wt ?? o.t)); } // 顏色跟著火焰造型
+  else shapeC(c, sec(o), poly(6, -3, -6, -11, -17, 1, -4, 7), skin(o)[2], 1.5);
   c.restore();
 }
 // 能力的造型：衝刺 JET、火焰 BLAZE（外圈、快熄時、火心、外緣光）、護盾 BOLT
@@ -614,9 +615,10 @@ const SPOTS = { banner: [-150, 40], throne: [164, 48], fern: [-168, 108], tulip:
   painting: [34, -112], window: [174, -120], lantern: [-84, -128], pennant: [-24, -150], crest: [118, -60], web: [-186, -168], bats: [130, -176], skullwall: [186, -52] };
 const WALL = new Set(['painting', 'window', 'lantern', 'pennant', 'crest', 'web', 'bats', 'skullwall']), LIVE = new Set(['campfire', 'torch', 'glowcap', 'pumpkin', 'cauldron', 'xmas', 'pond', 'cake', 'lantern', 'bats', 'skullwall']);
 const deco = (c, k, t) => { if (LIVE.has(k)) DECO[k](c, t); else c.drawImage(sprite('de' + k, 164, 150, c => { c.translate(82, WALL.has(k) ? 75 : 115); DECO[k](c, 0); }), -82, WALL.has(k) ? -75 : -115, 164, 150); };
-const denView = (W, H) => { const land = W > H; return { s: land ? Math.min(H / 390, W / 760) : Math.min(W / 432, H / 700), cx: land ? W * .29 : W * .5, cy: land ? H * .5 : H * .35 }; };
+const denView = (W, H) => { const land = W > H; return { s: land ? Math.min(H / 390, W / 760) : Math.min(W / 510, H / 700), cx: land ? W * .29 : W * .5, cy: land ? H * .5 : H * .35 }; };
 // 可擺放的範圍：直向橫向都看得到；地上的東西要站在地面，牆上的掛在龍的上方
-function denFit(k, x, y, V, H) { const top = V && H ? -V.cy / V.s : -240; x = Math.max(-196, Math.min(196, x)); if (WALL.has(k)) return [x, Math.max(Math.max(-215, top + 34), Math.min(-34, y))]; const lo = x < 40 ? -6 : x < 134 ? lerp(-4, 62, (x - 40) / 94) : 46, hi = V && H && V.cy < H * .4 ? Math.max(160, Math.min(190, (H - 292 - V.cy) / V.s)) : 160; return [x, Math.max(lo, Math.min(hi, y))]; } // 直拿時，地面可以擺到主頁面按鈕的上緣
+const DENX = 235; // 左右能擺多遠；直拿時看得到的是正負 255
+function denFit(k, x, y, V, H) { const top = V && H ? -V.cy / V.s : -240; x = Math.max(-DENX, Math.min(DENX, x)); if (WALL.has(k)) return [x, Math.max(Math.max(-270, top + 34), Math.min(-34, y))]; const lo = x < 40 ? -6 : x < 134 ? lerp(-4, 62, (x - 40) / 94) : 46, hi = V && H && V.cy < H * .4 ? Math.max(160, Math.min(225, (H - 292 - V.cy) / V.s)) : 160; return [x, Math.max(lo, Math.min(hi, y))]; } // 直拿時，地面可以擺到主頁面按鈕的上緣
 const denSpot = (d, k, V, H) => denFit(k, ...((d.place && d.place[k]) || SPOTS[k] || [0, 100]), V, H);
 const BOARD = [-211, -126, 88, 68]; // 排行榜木牌：左、上、寬、高
 function cave(c, W, H, t, d, sel, poke) {

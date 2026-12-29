@@ -75,7 +75,7 @@ function start() {
   G = { sky: skyNow(), x: -40, y: -38, vy: 0, v: 340, air: false, held: 0, stam: 1, rage: 0, fire: 0, fireMax: 1, rocket: 0, magnet: 0, shield: 0, gem: 0, grace: 0, hp: 2 + lv('hp'), beat: 0, jaw: 1, flap: 0, fold: 0, ph: 0, vh: [], dead: 0, rot: 0, shake: 0, red: 0, white: 0, freeze: 0, rise: 0, ouch: 0, dash: 0, offer: OFFER, armed: false, roar: 0, wave: null, pts: 0, mult: 1, ring: 0, t: 0, coins: 0, gobs: 0, smash: 0, fires: 0, booms: 0, lives: 3,
     next: 900, nextEgg: rnd(8, 12), blocks: [], gob: [], hang: [], coinsA: [], eggs: [], balls: [], parts: [], pops: [], warned: 0, tk: null, tix: 0, hurts: 0, news: [], flaps: 0, gate: 0, bright: 0, prep: null };
   for (let i = 0; i < 5; i++) addGob(230 + i * 70, { pack: i % 2 === 0 });
-  hudSeen = {}; hold = false; mode = 'run'; show('hud'); Snd.init(); Snd.music = 'run'; Snd.play('roar'); if (tut) tip('點一下，拍一次翅膀', 4); offer();
+  hudSeen = {}; hold = false; mode = 'run'; show('hud'); Snd.init(); Snd.music = 'run'; Snd.play('roar'); $('hint').classList.add('on'); offer();
 }
 function offer() { // 開局衝刺按鈕：錢不夠就變灰，也不擋點擊；第一次點只是詢問，再點一次才扣錢
   const poor = Save.d.coins < DASH, c = $('dashC').getContext('2d'); $('dash').hidden = false; $('hud').classList.add('sale'); $('dash').disabled = poor; $('dash').classList.remove('arm'); $('dashP').textContent = num(DASH); $('dashL').textContent = '開局衝刺';
@@ -87,7 +87,8 @@ function dash() {
   if (!G.armed) { G.armed = true; G.offer = Math.max(G.offer, 3); $('dash').classList.add('arm'); $('dashL').textContent = '再點一次購買'; return; }
   Save.d.coins -= DASH; Save.write(); unoffer(); G.dash = DASHM * M; G.rocket = .3; G.white = .7; G.shake = 10; Snd.play('power'); tip(`衝刺到 ${DASHM} m！`, 1.6); G.roar = 1.1;
 }
-let tipT = 0; function tip(s, sec = 2) { $('tip').textContent = s; $('tip').style.opacity = 1; tipT = sec; }
+let tipT = 0; function tip(s, sec = 2) { $('tip').textContent = s; $('tip').style.opacity = 1; tipT = sec; unhint(); }
+function unhint() { $('hint').classList.remove('on'); } // 開局提示：第一次拍翅膀、出現別的提示或過 5 秒就淡出
 
 /* ---------- 關卡產生 ---------- */
 function addGob(x, o = {}) { const q = { x, y: 0, vy: 0, vx: o.big ? 22 : rnd(35, 95), st: 'run', s: Math.random() * 9, pack: Math.random() < .4, ...o }; q.spear = !q.pack && !q.big && Math.random() < .5; G.gob.push(q); return q; }
@@ -200,7 +201,7 @@ function danger(x, y) { // 碰到炸藥桶
 }
 
 /* ---------- 操作 ---------- */
-function press() { if (mode !== 'run' || G.dead || G.rise > 0) return; hold = true; G.held = 0; flap(); }
+function press() { if (mode !== 'run' || G.dead || G.rise > 0) return; hold = true; G.held = 0; unhint(); flap(); }
 function flap() { // 點一下拍一次翅膀；按住會自動連拍
   if (G.rocket > 0 || G.stam < .02) return; G.stam = Math.max(0, G.stam - 1 / (14 + lv('fly') * 3)); G.vy = G.air ? -390 : -430; G.air = true; G.beat = .3; G.flaps++; Snd.play('flap');
   for (let i = 0; i < 3; i++) star(G.x - 50, G.y + 10, G.v * .3);
@@ -211,6 +212,7 @@ const FREEZE = .8;
 function roar() { // 龍吼：聲波掃過，畫面上的建築全部震碎，木桶失去支撐掉到地上才爆炸
   G.roar = .9; G.white = 1; G.shake = 20; G.grace = Math.max(G.grace, 1); G.wave = { x: G.x + 80, y: G.y - 30, r: 10, max: VW * 1.25 }; Snd.play('quake');
   const R = G.x + VW * .75 + 40; for (const b of G.blocks) if (!b.gone && b.bounds.min.x < R) { b.quake = Math.max(.02, (b.position.x - G.x - 80) / 1500 + rnd(0, .05)); if (b.mat === 'barrel') b.fuse = 1; }
+  for (const b of G.hang) if (!b.gone && !b.fall && b.x < R) b.quake = Math.max(.02, (b.x - G.x - 80) / 1500); // 氣球也會被震破，木桶掉到地上才爆炸
 }
 const ENTER = .68, entry = d => CEIL * (Math.abs(d.y + CEIL * ENTER) < 140 ? .9 : ENTER); // 魔法卷軸從畫面外飛進來的高度（占雲層高度的比例）；龍剛好在那個高度時改走更高處，才不會一進來就被吃到
 // 抽獎券：開局 TKFROM 秒後，任何一刻都可能從左上角或右上角飛出來（平均每 TKGAP 秒一次），隨機快速轉向亂竄；整趟只有 1 到 2 次會飛到龍的那一直排、短暫停一下，沒追到就飛走；一局最多得到 TKMAX 張
@@ -297,7 +299,7 @@ function step(dt) {
     if (q.st === 'run') q.x += q.vx * dt; else if (q.st === 'fall') { q.x += 40 * dt; q.vy += 1000 * dt; q.y += q.vy * dt; if (q.y >= 0) { q.y = 0; q.st = 'run'; } }
     if (q.big) { if (touch(q.x + 6, q.y - 40, 16)) { squash(q); danger(q.x + 10, q.y - 45); } } else if (touch(q.x, q.y - 14, 12)) squash(q);
   }
-  for (const b of d.hang) { if (b.gone) continue; if (b.fall) { b.vy += 900 * dt; b.y += b.vy * dt; if (b.y > -16) { b.gone = true; boom(b.x, b.y); continue; } } if (touch(b.x, b.y, 10)) { b.gone = true; danger(b.x, b.y); } else if (!b.fall && touch(b.x, b.y - 72, 20)) { b.fall = 1; b.vy = 0; Snd.play('gob'); for (let i = 0; i < 7; i++) P({ k: 'shard', x: b.x, y: b.y - 72, vx: d.v * .5 + rnd(-150, 200), vy: rnd(-200, 100), g: 600, w: rnd(-9, 9), life: .6, c: '#3fae3a', e: '#0c4f16', sw: 10, sh: 12, j: .5 }); } }
+  for (const b of d.hang) { if (b.gone) continue; if (b.fall) { b.vy += 900 * dt; b.y += b.vy * dt; if (b.y > -16) { b.gone = true; boom(b.x, b.y); continue; } } if (touch(b.x, b.y, 10)) { b.gone = true; danger(b.x, b.y); } else if (!b.fall && (touch(b.x, b.y - 72, 20) || (b.quake > 0 && (b.quake -= dt) <= 0))) { b.fall = 1; b.vy = 0; Snd.play('gob'); for (let i = 0; i < 7; i++) P({ k: 'shard', x: b.x, y: b.y - 72, vx: d.v * .5 + rnd(-150, 200), vy: rnd(-200, 100), g: 600, w: rnd(-9, 9), life: .6, c: '#3fae3a', e: '#0c4f16', sw: 10, sh: 12, j: .5 }); } }
   if (!d.warned && [...d.hang, ...d.gob.filter(q => q.big), ...d.blocks.filter(b => b.mat === 'barrel').map(b => b.position)].some(b => b.x < d.x + 430 && b.x > d.x)) { d.warned = 1; if (tut) tip('紅臉木桶會扣心，閃開或等噴火燒掉', 2.6); }
   // 金幣與魔法卷軸
   const cx = d.x + 24, cy = d.y - 8;
@@ -367,6 +369,7 @@ function feats(end) { // 只看每一類的下一個門檻
   ACH.forEach((a, i) => { const q = a.l[G.goal[i]]; if (!q || liveOf(a.k) < q[0]) return; G.goal[i] = a.l[G.goal[i] + 1] ? G.goal[i] + 1 : -1; G.news.push(q[1]); bells.push([a.k, q[1], q[2], q[0]]); }); if (!end) bell();
 }
 function hud() {
+  if (G.t > 5) unhint();
   feats();
   $('fly').style.transform = `scaleX(${G.stam})`; $('fire').style.transform = `scaleX(${G.rage / 100})`; $('fireI').style.left = G.rage + '%';
   once('f', G.fire > 0, v => $('fireBar').classList.toggle('on', v)); once('c', G.coins, v => $('hudC').textContent = num(v)); once('s', Math.floor(G.x / M) * 1 + G.pts, v => $('hudS').textContent = num(Math.max(0, v)));
@@ -384,10 +387,24 @@ function home() {
 }
 /* ---------- 選項：聲音與成就 ---------- */
 let page = 'set';
-// 「更新」欄的內容，新的寫在最上面。彩蛋、隱藏成就和成就送的外觀不要寫進來
-const NEWS = ['新增「成就」', '新增「排行榜」', '新增「存檔碼」，換手機也能接著玩', '新增「抽獎」，用局內拿到的抽獎券轉轉盤', '新增「佈置」，自己擺放巢穴的家具', '新增「敵人」造型，可以幫哥布林換裝', '新增衝刺、火焰和護盾的造型', '新增「開局衝刺」'], SOON = ['季節活動', '寵物'];
+// 「更新」欄的內容，新的寫在最上面，版本號接著往上加。彩蛋、隱藏成就和成就送的外觀不要寫進來
+const NEWS = [
+  ['v0.14', '龍巢範圍變大、燃燒尾巴會跟著火焰造型變色、龍吼能震破氣球'],
+  ['v0.13', '帽子重新繪製，新增「設置」和「更新」'],
+  ['v0.12', '新增「成就」'],
+  ['v0.11', '新增「排行榜」和雲端存檔'],
+  ['v0.10', '新增「存檔碼」，換手機也能接著玩'],
+  ['v0.9', '新增「抽獎」，用局內拿到的抽獎券轉轉盤'],
+  ['v0.8', '新增主畫面音樂，還有衝刺、火焰和護盾的造型'],
+  ['v0.7', '新增更多尾巴造型，點一下睡著的龍會有反應'],
+  ['v0.6', '新增「佈置」，自己擺放巢穴的家具'],
+  ['v0.5', '新增「敵人」造型和更多建築'],
+  ['v0.4', '新增「開局衝刺」、復活動畫和龍的表情'],
+  ['v0.3', '新增「龍吼」道具，還有各種鞋子和爪子'],
+  ['v0.2', '新增各種龍角和帽子'],
+  ['v0.1', '惡龍登場：飛行、噴火、升級能力、裝飾龍巢']], SOON = ['季節活動', '寵物'];
 function opt() {
-  const d = Save.d; for (const b of $('optT').children) b.setAttribute('aria-pressed', b.dataset.k === page); $('optS').hidden = page !== 'set'; $('optA').hidden = page !== 'ach'; $('optN').hidden = page !== 'news'; const ul = (l, k) => `<ul class="${k}">` + l.map(t => `<li>${t}</li>`).join('') + '</ul>'; $('optN').innerHTML = '<h3>已更新內容</h3>' + ul(NEWS, '') + '<h3>預計更新內容</h3>' + ul(SOON, 'soon');
+  const d = Save.d; for (const b of $('optT').children) b.setAttribute('aria-pressed', b.dataset.k === page); $('optS').hidden = page !== 'set'; $('optA').hidden = page !== 'ach'; $('optN').hidden = page !== 'news'; if (page === 'news') $('optN').innerHTML = '<h3>已更新內容</h3><dl class="box" tabindex="0">' + NEWS.map(([v, t]) => `<dt>${v}</dt><dd>${t}</dd>`).join('') + '</dl><h3>預計更新內容</h3><ul class="box soon">' + SOON.map(t => `<li>${t}</li>`).join('') + '</ul>';
   $('muteBtn').setAttribute('aria-checked', !d.mute); $('muteBtn').querySelector('i').textContent = d.mute ? '關' : '開'; $('dotBtn').setAttribute('aria-checked', !d.nodot); $('dotBtn').querySelector('i').textContent = d.nodot ? '關' : '開'; let got = 0, all = 0;
   const list = ACH.map((a, i) => (ACH[i - 1]?.t === a.t ? '' : `<h3>${a.t}</h3>`) + a.l.map(([n, name, tier]) => { const v = Math.min(n, Math.floor(d[a.k] || 0)), ok = v >= n, veil = a.hide && !ok; all++; got += ok; return `<div class="ach${ok ? ' got' : ''}"><canvas width="132" height="132"${veil ? '' : ` data-m="${a.k},${tier},${+ok}"`}></canvas><div><b>${veil ? '???' : name}</b><span>${a.hide ? (ok ? a.hide : '???') : `${a.do} ${num(n)} ${a.u}`}${ok && prize(a.k, n) ? `<br>獲得「${prize(a.k, n)}」` : ''}</span>${ok || a.hide ? '' : `<u><s style="width:${v / n * 100}%"></s></u>`}</div><em>${ok ? '達成' : a.hide ? '' : num(v) + '/' + num(n)}</em></div>`; }).join('')).join('');
   $('optA').innerHTML = `<p class="sum">已達成 <b>${got}</b> / ${all}</p>` + list; for (const c of $('optA').querySelectorAll('canvas')) { const [k, t, ok] = (c.dataset.m || ',0,0').split(','); medal(c, k, +t, +ok, !k); }
