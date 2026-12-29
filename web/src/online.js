@@ -35,7 +35,7 @@ if (window.MD_FIREBASE && K && S) {
     } catch { soon(Math.min(15e3 * 2 ** fails++, 9e5)); } finally { busy = false; }
   }
   // 同一個玩家的兩份進度合在一起時，紀錄和成就取高的，不會變少
-  const best = (d, o) => { for (const k of ['far', 'hs', 'total', 'gobs', 'booms', 'heaven', 'revs', 'unic', 'gold']) d[k] = Math.max(d[k] || 0, o[k] || 0); return d; };
+  const best = (d, o) => { for (const k of ['far', 'hs', 'total', 'gobs', 'booms', 'heaven', 'revs', 'unic', 'gold', 'devil']) d[k] = Math.max(d[k] || 0, o[k] || 0); return d; };
   function adopt(c) { me.rev = c.rev; me.last = c.data; keep(); }
   function clash(d, c) { // 同一個存檔碼在別支手機玩過
     best(d, S.d); if (!me.dirty) { S.d = d; adopt(c); if (K.pack(d) !== c.data) { me.dirty = true; keep(); soon(); } try { localStorage.setItem('md-save-1', JSON.stringify(d)); } catch {} S.onload?.(); return; }

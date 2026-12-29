@@ -526,6 +526,7 @@ const BADGE = {
   heaven: c => { const B = [[-13, 5, 9], [-4, -5, 11], [9, -2, 9], [15, 7, 7], [2, 7, 10]]; for (const [f, e] of [['#5b7fb0', 2], ['#fff', 0]]) { c.fillStyle = f; c.beginPath(); for (const [x, y, r] of B) { c.moveTo(x + r + e, y); c.arc(x, y, r + e, 0, TAU); } c.fill(); } c.fillStyle = '#cfe0f5'; c.beginPath(); c.ellipse(0, 12, 14, 3, 0, 0, TAU); c.fill(); },
   revs: c => { c.translate(0, 2); c.scale(.55, .55); potion(c); },
   gold: c => { for (const [x, y, z] of [[-11, 9, 1.05], [11, 9, 1.05], [0, -6, 1.3]]) { c.save(); c.translate(x, y); c.scale(z, z); disc0(c, 10.5, false); c.restore(); } },
+  devil: c => { c.fillStyle = '#5a0a1c'; c.fillRect(-27, -27, 54, 54); for (const [x, y, z] of [[-19, 20, 15], [19, 20, 15], [0, 14, 20]]) flame(c, x, y, z, x * .1 + .3, ['#e0203a', '#8a1034', '#ff8a3a']); c.translate(-7, 13); c.scale(.6, .6); head(c, { t: 0, jaw: .5, rage: 1, mood: 'fury', look: { skin: 'onyx', sec: 'wine', horn: 'demon', hat: 'crown' } }); },
   unic: c => { c.save(); c.translate(-15, 13); c.scale(.42, .42); feathers(c, -.5, 7, 58, ['#ffffff', '#e3eaff'], '#8492b8'); c.restore(); c.translate(-8, 11); c.scale(.66, .66); head(c, { t: 0, jaw: 0, look: { skin: 'white', horn: 'unicorn', hat: 'none' } }); }
 };
 function medal(cv, k, tier, ok, veil) { // 以 66 單位見方來畫
