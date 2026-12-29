@@ -1,0 +1,7 @@
+/* 獨立網站版 */
+#rank .card{grid-template-rows:auto minmax(0,1fr) auto;width:min(480px,100%)}#rankL{overflow-y:auto;-webkit-overflow-scrolling:touch;background:#e9d6b8;border:2px solid #fff6e4;align-self:stretch}#rankL .wait{text-align:center;padding:40px 12px}
+#rankL ol{list-style:none;margin:0;padding:0}#rankL li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid #cdb088}#rankL li b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rankL li i{font:400 18px/28px "Lilita One",sans-serif;width:30px;height:30px;text-align:center;border-radius:50%}#rankL li span{font:400 18px/1 "Lilita One",sans-serif}
+#rankL .p1 i{background:#ffc928}#rankL .p2 i{background:#d3d7de}#rankL .p3 i{background:#d99a5b}#rankL .me{background:#fff3b8;box-shadow:inset 5px 0 0 #e2590f}
+#rankMe{display:grid;gap:8px;text-align:center}#rankI{font-weight:900}#rankM{color:#a8281a;font-weight:900}#rankM:empty{display:none}#rankF{display:flex;gap:8px}#rankF input{flex:1;font:700 17px "Noto Sans TC","PingFang TC",sans-serif;padding:0 12px;min-height:46px;border:2px solid #8a5f45;border-radius:8px;background:#fff8ea;color:var(--ink);-webkit-user-select:text;user-select:text}
+#code.web textarea{text-align:center;font-size:20px}#code.web #codeT{font-size:26px;font-weight:900;letter-spacing:1px;padding-top:18px}
+@media(max-height:480px){#rank .card{padding-top:26px;gap:7px}#rankMe{grid-template-columns:1fr auto;align-items:center}#rankM{grid-column:1/3}}

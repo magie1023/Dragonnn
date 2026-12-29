@@ -1,0 +1,48 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function me() { return request.auth != null; }
+    // 這支手機目前用的存檔碼，和那份存檔屬於哪個玩家
+    function myCode() { return get(/databases/$(db)/documents/players/$(request.auth.uid)).data.code; }
+    function holds(pid) { return get(/databases/$(db)/documents/saves/$(myCode())).data.pid == pid; }
+
+    // 雲端存檔：知道存檔碼才能讀寫，不能列出全部
+    match /saves/{code} {
+      function shape(d) {
+        return d.keys().hasOnly(['data', 'pid', 'rev', 'at']) && d.keys().hasAll(['data', 'pid', 'rev', 'at'])
+          && d.data is string && d.data.size() <= 1600 && d.data.matches('MD[0-9A-Za-z]+')
+          && d.rev is int && d.at == request.time;
+      }
+      allow get: if me();
+      allow create: if me() && code.matches('[A-HJKMNP-Z2-9]{8}') && shape(request.resource.data)
+        && request.resource.data.pid == request.auth.uid && request.resource.data.rev == 1;
+      allow update: if me() && shape(request.resource.data) && request.resource.data.pid == resource.data.pid
+        && request.resource.data.rev == resource.data.rev + 1;
+    }
+
+    // 手機和存檔碼的對應，只有自己看得到
+    match /players/{uid} {
+      allow get: if me() && request.auth.uid == uid;
+      allow create, update: if me() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['code']) && request.resource.data.code.matches('[A-HJKMNP-Z2-9]{8}');
+    }
+
+    // 排行榜：大家都能看，只能改自己的，而且數字要合理
+    match /scores/{pid} {
+      function sane(d) {
+        return d.keys().hasOnly(['name', 'hs', 'far', 'at']) && d.keys().hasAll(['name', 'hs', 'far', 'at'])
+          && d.name is string && d.name.size() >= 1 && d.name.size() <= 24
+          && d.hs is int && d.far is int && d.far >= 0 && d.far <= 100000
+          && d.hs >= 0 && d.hs <= d.far * 8 + 1000 && d.at == request.time;
+      }
+      function secs() { return (request.time.toMillis() - resource.data.at.toMillis()) / 1000; }
+      allow read: if me();
+      allow create: if me() && sane(request.resource.data) && holds(pid);
+      // 紀錄只能往上，而且新紀錄需要的時間要說得過去（每秒最多約 40 公尺）
+      allow update: if me() && sane(request.resource.data) && holds(pid) && secs() >= 3
+        && request.resource.data.hs >= resource.data.hs && request.resource.data.far >= resource.data.far
+        && (request.resource.data.far == resource.data.far || request.resource.data.far <= secs() * 40 + 600)
+        && (request.resource.data.hs == resource.data.hs || request.resource.data.hs <= (secs() * 40 + 600) * 8);
+    }
+  }
+}
