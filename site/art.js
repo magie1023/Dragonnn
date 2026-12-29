@@ -495,7 +495,8 @@ const BADGE = {
   gobs: c => { c.scale(1.02, 1.02); goblin(c, { x: -1, y: 28, s: 0, run: 0 }, 0, {}); },
   booms: c => barrel(c, -1, 3, 0, -.12, .92),
   heaven: c => { const B = [[-13, 5, 9], [-4, -5, 11], [9, -2, 9], [15, 7, 7], [2, 7, 10]]; for (const [f, e] of [['#5b7fb0', 2], ['#fff', 0]]) { c.fillStyle = f; c.beginPath(); for (const [x, y, r] of B) { c.moveTo(x + r + e, y); c.arc(x, y, r + e, 0, TAU); } c.fill(); } c.fillStyle = '#cfe0f5'; c.beginPath(); c.ellipse(0, 12, 14, 3, 0, 0, TAU); c.fill(); },
-  revs: c => { c.translate(0, 2); c.scale(.55, .55); potion(c); }
+  revs: c => { c.translate(0, 2); c.scale(.55, .55); potion(c); },
+  unic: c => { c.save(); c.translate(-15, 13); c.scale(.42, .42); feathers(c, -.5, 7, 58, ['#ffffff', '#e3eaff'], '#8492b8'); c.restore(); c.translate(-8, 11); c.scale(.66, .66); head(c, { t: 0, jaw: 0, look: { skin: 'white', horn: 'unicorn', hat: 'none' } }); }
 };
 function medal(cv, k, tier, ok, veil) { // 以 66 單位見方來畫
   const c = cv.getContext('2d'), z = cv.width / 66, T = TIER[tier]; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.setTransform(z, 0, 0, z, cv.width / 2, cv.height / 2);
@@ -626,16 +627,29 @@ const DECO = {
 };
 function crys(c, k) { for (const [x, h, r] of [[-13, 26, -.35], [12, 30, .3], [0, 44, 0]]) { c.save(); c.translate(x, 0); c.rotate(r); shapeC(c, vg(c, -h, 0, k[0], k[1]), poly(-9, 0, -10, -h * .7, 0, -h, 10, -h * .7, 9, 0), k[2], 1.5); shapeC(c, k[1], poly(2, 0, 2, -h * .7, 0, -h, 10, -h * .7, 9, 0), k[2], .5); c.restore(); } }
 const SPOTS = { banner: [-150, 40], throne: [164, 48], fern: [-168, 108], tulip: [-98, 100], mushroom: [-30, 116], crystal: [36, 104], ruby: [92, 118], campfire: [28, 152], torch: [120, 66], chest: [154, 138], statue: [-98, 158],
-  daisy: [-60, 134], cactus: [186, 96], glowcap: [-176, 150], pumpkin: [66, 140], nest: [-134, 128], cauldron: [104, 156], bookshelf: [-184, 70], swordrock: [-20, 88], armorset: [188, 60], bigteddy: [-56, 84], xmas: [142, 98], pond: [-10, 156], cake: [70, 92], hoard: [180, 158],
+  daisy: [-60, 134], cactus: [186, 96], glowcap: [-176, 150], pumpkin: [66, 140], nest: [-134, 128], cauldron: [104, 156], bookshelf: [-184, 70], swordrock: [-20, 88], armorset: [188, 60], bigteddy: [-56, 84], xmas: [160, 112], pond: [-10, 156], cake: [70, 92], hoard: [180, 158],
   painting: [34, -112], window: [174, -120], lantern: [-84, -128], pennant: [-24, -150], crest: [118, -60], web: [-186, -168], bats: [130, -176], skullwall: [186, -52] };
 const WALL = new Set(['painting', 'window', 'lantern', 'pennant', 'crest', 'web', 'bats', 'skullwall']), LIVE = new Set(['campfire', 'torch', 'glowcap', 'pumpkin', 'cauldron', 'xmas', 'pond', 'cake', 'lantern', 'bats', 'skullwall']);
-const deco = (c, k, t) => { if (LIVE.has(k)) DECO[k](c, t); else c.drawImage(sprite('de' + k, 164, 150, c => { c.translate(82, WALL.has(k) ? 75 : 115); DECO[k](c, 0); }), -82, WALL.has(k) ? -75 : -115, 164, 150); };
+// 每樣擺飾原圖的範圍（左、上、右、下），和擺在巢穴裡要放大幾倍；以龍的體型為準，從底部往上長大
+const BOX = { banner: [-19, -87, 19, 0], throne: [-29, -87, 29, 1], fern: [-33, -34, 33, 1], tulip: [-34, -57, 34, 1], mushroom: [-33, -36, 28, 1], crystal: [-30, -46, 30, 4], ruby: [-30, -46, 30, 4], campfire: [-24, -42, 24, 6], torch: [-10, -74, 10, 1], chest: [-30, -56, 30, 1], statue: [-25, -56, 25, 1], daisy: [-36, -36, 36, 1], cactus: [-25, -66, 23, 1], glowcap: [-30, -46, 28, 1], pumpkin: [-20, -33, 20, 2], nest: [-36, -36, 36, 6], cauldron: [-27, -42, 27, 4], bookshelf: [-30, -78, 30, 1], swordrock: [-32, -86, 32, 1], armorset: [-28, -91, 28, 1], bigteddy: [-27, -61, 27, 2], xmas: [-30, -89, 30, 1], pond: [-44, -20, 44, 9], cake: [-33, -66, 33, 4], hoard: [-46, -48, 46, 8],
+  painting: [-36, -29, 36, 29], window: [-33, -33, 33, 33], lantern: [-16, -87, 16, 18], pennant: [-76, -11, 76, 35], crest: [-34, -36, 34, 34], web: [-36, -36, 36, 36], bats: [-48, -32, 48, 22], skullwall: [-18, -44, 18, 14] };
+const BIG = { banner: 1.35, throne: 1.65, fern: 1.25, crystal: 1.45, ruby: 1.45, campfire: 1.3, torch: 1.25, chest: 1.25, statue: 1.8, glowcap: 1.1, pumpkin: 1.15, nest: 1.5, cauldron: 1.75, bookshelf: 1.65, swordrock: 1.3, armorset: 1.35, bigteddy: 1.5, xmas: 2, pond: 2, cake: 1.1, hoard: 2, painting: 1.35, window: 1.4, pennant: 1.15, crest: 1.25, web: 1.15, skullwall: 1.1 };
+const deco = (c, k, t) => { if (LIVE.has(k)) return DECO[k](c, t); const [l, a, r, b] = BOX[k], w = r - l + 4, h = b - a + 4; c.drawImage(sprite('de' + k, w, h, c => { c.translate(2 - l, 2 - a); DECO[k](c, 0); }, Math.max(2, 2.3 * (BIG[k] || 1))), l - 2, a - 2, w, h); };
 const denView = (W, H) => { const land = W > H, s = land ? Math.min(H / 390, W / 760) : Math.min(W / 510, H / 700); return { s, // 畫面左緣固定在排行榜木牌旁邊（-222），多的空間都留給右邊
    cx: 222 * s, cy: land ? H * .5 : H * .35 }; };
 // 可擺放的範圍：直向橫向都看得到；地上的東西要站在地面，牆上的掛在龍的上方
-const DENL = -200, DENR = 268; // 左右能擺多遠；直拿時看得到的是 -222 到 288
-function denFit(k, x, y, V, H) { const top = V && H ? -V.cy / V.s : -240; x = Math.max(DENL, Math.min(DENR, x)); if (WALL.has(k)) return [x, Math.max(Math.max(-270, top + 34), Math.min(-34, y))]; const lo = x < 40 ? -6 : x < 134 ? lerp(-4, 62, (x - 40) / 94) : 46, hi = V && H && V.cy < H * .4 ? Math.max(160, Math.min(225, (H - 292 - V.cy) / V.s)) : 160; return [x, Math.max(lo, Math.min(hi, y))]; } // 直拿時，地面可以擺到主頁面按鈕的上緣
-const denSpot = (d, k, V, H) => denFit(k, ...((d.place && d.place[k]) || SPOTS[k] || [0, 100]), V, H);
+const DENL = -200, DENR = 268; // 中心點左右能擺多遠；直拿時看得到的是 -222 到 288，大件的會再往內收，不會被畫面切掉
+const denBox = (k, flip) => { const [l, t, r, b] = BOX[k]; return flip ? [-r, t, -l, b] : [l, t, r, b]; };
+// 大件擺在龍的前面時，會擋到龍臉或排行榜木牌的話就縮到剛好不擋（最小是原圖大小）；離開那裡就恢復
+const KEEP = [[32, -34, 97, 0], [-213, -128, -121, -56]];
+function denSize(k, x, y, flip) { const full = BIG[k] || 1; if (WALL.has(k) || y < 4) return full; const [l, t, r] = denBox(k, flip); let s = full; for (const [L, , R, B] of KEEP) s = Math.min(s, Math.max((y - B) / -t, x > R ? (x - R) / -l : x < L ? (L - x) / r : 0)); return Math.max(s, 1); }
+function denFit(k, x, y, V, H, flip) { // 回傳 x、y、放大倍數
+  const top = V && H ? -V.cy / V.s : -240, [l, t, r, b] = denBox(k, flip), wide = z => { x = Math.max(DENL, -222 - l * z, Math.min(DENR, 288 - r * z, x)); }; x = Math.max(DENL, Math.min(DENR, x));
+  if (WALL.has(k)) { const z = BIG[k] || 1; wide(z); return [x, Math.max(Math.max(-270, top + 34 * z), Math.min(-34, y)), z]; }
+  const lo = x < 40 ? -6 : x < 134 ? lerp(-4, 62, (x - 40) / 94) : 46, hi = V && H && V.cy < H * .4 ? Math.max(160, Math.min(225, (H - 292 - V.cy) / V.s)) : 160; y = Math.max(lo, Math.min(hi - Math.max(0, b * (BIG[k] || 1) - 6), y)); // 直拿時，地面可以擺到主頁面按鈕的上緣
+  const z = denSize(k, x, y, flip); wide(z); return [x, y, z];
+}
+const denSpot = (d, k, V, H) => denFit(k, ...((d.place && d.place[k]) || SPOTS[k] || [0, 100]), V, H, d.flip && d.flip[k]);
 const BOARD = [-211, -126, 88, 68]; // 排行榜木牌：左、上、寬、高
 function cave(c, W, H, t, d, sel, poke) {
   const V = denView(W, H), { s, cx, cy } = V, st = STONES[d.wear.stone] || STONES.teal, bg = BGS[d.wear.bg] || BGS.purple;
@@ -648,7 +662,9 @@ function cave(c, W, H, t, d, sel, poke) {
   c.fillStyle = vg(c, 50, B, st[0], st[1]); c.beginPath(); c.moveTo(L, B + 5); c.lineTo(L, 60); c.quadraticCurveTo(0, 40, R, 66); c.lineTo(R, B + 5); c.fill();
   shapeC(c, vg(c, -14, 90, st[0], st[1]), c => { c.moveTo(L - 5, 84); c.lineTo(L - 5, -8); c.quadraticCurveTo(-60, -16, 40, -4); c.quadraticCurveTo(74, 6, 92, 34); c.quadraticCurveTo(120, 50, 134, 74); c.quadraticCurveTo(0, 92, L - 5, 84); }, 'rgba(0,0,0,.35)', 2);
   c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 2; c.beginPath(); for (let i = 0; i < 13; i++) { const x = -190 + i * 23; c.moveTo(x, 14); c.quadraticCurveTo(x + 7, 40, x - 2, 70); } c.stroke();
-  const item = k => { const [x, y] = denSpot(d, k, V, H); c.save(); c.translate(x, y); if (!WALL.has(k)) { c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(0, 1, 26, 6, 0, 0, TAU); c.fill(); } if (sel === k) { const w = WALL.has(k); c.strokeStyle = '#ffe04a'; c.lineWidth = 3; c.setLineDash([8, 6]); c.lineDashOffset = -t * 24; c.beginPath(); c.roundRect(-46, w ? -46 : -88, 92, w ? 92 : 98, 12); c.stroke(); c.setLineDash([]); } if (d.flip && d.flip[k]) c.scale(-1, 1); deco(c, k, t); c.restore(); };
+  const item = k => {
+    const [x, y, z] = denSpot(d, k, V, H), [l, a, r, b] = denBox(k, d.flip && d.flip[k]).map(v => v * z); c.save(); c.translate(x, y); if (!WALL.has(k)) { c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(0, 1, Math.max(26, (r - l) * .46), 6 * Math.sqrt(z), 0, 0, TAU); c.fill(); }
+    if (sel === k) { c.strokeStyle = '#ffe04a'; c.lineWidth = 3; c.setLineDash([8, 6]); c.lineDashOffset = -t * 24; c.beginPath(); c.roundRect(l - 6, a - 6, r - l + 12, b - a + 12, 12); c.stroke(); c.setLineDash([]); } if (d.flip && d.flip[k]) c.scale(-1, 1); c.scale(z, z); deco(c, k, t); c.restore(); };
   const put = Object.keys(SPOTS).filter(k => d.den[k] && !(d.stow && d.stow[k])).map(k => [k, WALL.has(k) ? -999 : denSpot(d, k, V, H)[1]]).sort((a, b) => a[1] - b[1]); for (const [k, y] of put) if (y < 4) item(k);
   // 立牌；網站版加高，上半寫排行榜，點了會打開
   const rk = !!window.MDOnline, [bx, by, bw, bh] = BOARD; shapeC(c, '#7a4a22', c => c.rect(-172, -62, 9, 58)); shapeC(c, vg(c, rk ? by : -96, -58, '#c98a45', '#8f5a26'), c => rk ? c.roundRect(bx, by, bw, bh, 4) : c.roundRect(-208, -96, 82, 38, 4), '#4a2608', 2);

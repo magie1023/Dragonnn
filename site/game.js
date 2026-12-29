@@ -16,6 +16,7 @@ const ACH = [
   { t: '單局飛行距離', k: 'far', u: 'm', do: '單局飛到', l: [[500, '起床氣', 0], [1000, '越飛越氣', 0], [2500, '氣鼠了！', 1], [5000, '全村的惡夢', 2]] },
   { t: '壓扁哥布林', k: 'gobs', u: '隻', do: '累計壓扁', l: [[500, '不小心踩到', 0], [2000, '哥布林鬆餅', 1], [10000, '瀕臨絕種', 2]] },
   { t: '引爆炸藥桶', k: 'booms', u: '個', do: '累計引爆', l: [[100, '小心火燭', 0], [500, '拆彈失敗', 1], [2000, '移動煙火秀', 2]] },
+  { t: '變裝', k: 'unic', say: '用衝刺造型、角、尾巴cosplay獨角獸', l: [[1, '真假獨角獸', 2]] },
   { t: '隱藏成就', k: 'heaven', hide: '第一次飛進天堂', l: [[1, '龍也會上天堂', 3]] },
   { t: '隱藏成就', k: 'revs', hide: '單局用完三次復活', l: [[1, '打不死的惡龍', 3]] }];
 const FREE = { skin: 'red', sec: 'sand', stone: 'teal', bg: 'purple', gskin: 'green' };
@@ -229,7 +230,7 @@ function flyTicket(d, dt, touch) {
 function hatch(o) {
   const k = o.k; G.white = .7; Snd.play('power'); G.pops.push({ x: G.x + 130, y: G.y - 10, icon: k, t: 0 }); tip(EGG[k], 1.3); for (let i = 0; i < 12; i++) star(o.x, o.y, rnd(0, G.v * 1.6));
   if (k === 'roar') { G.pops.pop(); G.white = 0; G.freeze = FREEZE; return; }
-  if (k === 'magnet') G.magnet = 10 + lv('magnet') * 2; if (k === 'rocket') { G.rocket = 3 + lv('rocket') * .6; G.roar = 1.1; } if (k === 'gem') { G.gem = 9; } if (k === 'fire') { G.rage = 100; ignite(); } if (k === 'shield') G.shield = 7 + lv('shield') * 1.5;
+  if (k === 'magnet') G.magnet = 10 + lv('magnet') * 2; if (k === 'rocket') { G.rocket = 3 + lv('rocket') * .6; G.roar = 1.1; const w = Save.d.wear; if (!Save.d.unic && w.jet === 'angel' && w.horn === 'unicorn' && w.tail === 'ribbon') { Save.d.unic = 1; Save.write(); } } if (k === 'gem') { G.gem = 9; } if (k === 'fire') { G.rage = 100; ignite(); } if (k === 'shield') G.shield = 7 + lv('shield') * 1.5;
 }
 
 // 速度：一開始幾乎感覺不到，之後平順地越來越快，直向視野短所以上限低一點
@@ -389,6 +390,7 @@ function home() {
 let page = 'set';
 // 「更新」欄的內容，新的寫在最上面，版本號接著往上加。只寫「新增」的內容，調整和修改不寫。彩蛋、隱藏成就和成就送的外觀不要寫進來
 const NEWS = [
+  ['v0.17', '新增成就「真假獨角獸」'],
   ['v0.16', '新增「兌換碼」和排行榜頭像'],
   ['v0.15', '新增「墨黑」龍'],
   ['v0.14', '新增更多龍的顏色'],
@@ -408,7 +410,7 @@ const NEWS = [
 function opt() {
   const d = Save.d; for (const b of $('optT').children) b.setAttribute('aria-pressed', b.dataset.k === page); $('optS').hidden = page !== 'set'; $('optA').hidden = page !== 'ach'; $('optN').hidden = page !== 'news'; if (page === 'news') $('optN').innerHTML = '<h3>已更新內容</h3><dl class="box" tabindex="0">' + NEWS.map(([v, t]) => `<dt>${v}</dt><dd>${t}</dd>`).join('') + '</dl><h3>預計更新內容</h3><ul class="box soon">' + SOON.map(t => `<li>${t}</li>`).join('') + '</ul>';
   $('muteBtn').setAttribute('aria-checked', !d.mute); $('muteBtn').querySelector('i').textContent = d.mute ? '關' : '開'; $('dotBtn').setAttribute('aria-checked', !d.nodot); $('dotBtn').querySelector('i').textContent = d.nodot ? '關' : '開'; let got = 0, all = 0;
-  const list = ACH.map((a, i) => (ACH[i - 1]?.t === a.t ? '' : `<h3>${a.t}</h3>`) + a.l.map(([n, name, tier]) => { const v = Math.min(n, Math.floor(d[a.k] || 0)), ok = v >= n, veil = a.hide && !ok; all++; got += ok; return `<div class="ach${ok ? ' got' : ''}"><canvas width="132" height="132"${veil ? '' : ` data-m="${a.k},${tier},${+ok}"`}></canvas><div><b>${veil ? '???' : name}</b><span>${a.hide ? (ok ? a.hide : '???') : `${a.do} ${num(n)} ${a.u}`}${ok && prize(a.k, n) ? `<br>獲得「${prize(a.k, n)}」` : ''}</span>${ok || a.hide ? '' : `<u><s style="width:${v / n * 100}%"></s></u>`}</div><em>${ok ? '達成' : a.hide ? '' : num(v) + '/' + num(n)}</em></div>`; }).join('')).join('');
+  const list = ACH.map((a, i) => (ACH[i - 1]?.t === a.t ? '' : `<h3>${a.t}</h3>`) + a.l.map(([n, name, tier]) => { const v = Math.min(n, Math.floor(d[a.k] || 0)), ok = v >= n, veil = a.hide && !ok; all++; got += ok; return `<div class="ach${ok ? ' got' : ''}"><canvas width="132" height="132"${veil ? '' : ` data-m="${a.k},${tier},${+ok}"`}></canvas><div><b>${veil ? '???' : name}</b><span>${a.hide ? (ok ? a.hide : '???') : a.say ? a.say : `${a.do} ${num(n)} ${a.u}`}${ok && prize(a.k, n) ? `<br>獲得「${prize(a.k, n)}」` : ''}</span>${ok || a.hide || a.say ? '' : `<u><s style="width:${v / n * 100}%"></s></u>`}</div><em>${ok ? '達成' : a.hide || a.say ? '' : num(v) + '/' + num(n)}</em></div>`; }).join('')).join('');
   $('optA').innerHTML = `<p class="sum">已達成 <b>${got}</b> / ${all}</p>` + list; for (const c of $('optA').querySelectorAll('canvas')) { const [k, t, ok] = (c.dataset.m || ',0,0').split(','); medal(c, k, +t, +ok, !k); }
 }
 function down() { // 倒下：還有藥水就能復活
@@ -428,7 +430,7 @@ function finish() {
    格式：MD + 英文數字。內容是整份進度壓成的位元組，最後 3 個是檢查碼。物品用 BOOK 裡的順序編號，所以 BOOK 只能在最後面加新物品，不能插隊、改名或刪除，否則舊的存檔碼會對不上。商店加了新物品也要加進 BOOK（寫成新的一段，例如 " horn:new1,new2"）。
    讀回來時只收認得的物品，數字限制範圍，貼到壞掉或亂改的代碼也不會弄壞遊戲 */
 const BOOK = 'horn:bone,gold,bull,ram,flame,antler,unicorn,demon hat:none,party,chef,cowboy,santa,pirate,tophat,viking,afro,wizard,crown tail:spade,mace,flame,ribbon,bow,heart,bell,balloon,fox,fin,lamp,scorpion,star,gem,peacock claw:bone,iron,gold,bear,web,hook,saber,crystal,flip,sneaker,rain,bunny,cowboy,jester,roller,armor ghat:cap,bald,bucket,party,chef,frog,cowboy,santa,pumpkin,pirate,viking,crown gfit:tunic,prison,beach,suit,ninja,bones,knight,hero gear:none,clown,mustache,patch,beard,shades garm:spear,pan,fish,fork,mallet,umbrella jet:rocket,firework,double,broom,cloud,plane,angel,phoenix blaze:orange,blue,green,pink,white,black,rainbow bolt:purple,yellow,blue,green,red,rainbow skin:red,rose,orange,blue,coal,white,jade,violet sec:sand,pink,yellow,sky,ash,wine stone:teal,ochre,mauve,blue,moss,clay,ice,lava,gold bg:purple,brown,maroon,navy,forest,black,dusk,aqua,plum gskin:green,blue,purple,pink,gray,orange den:fern,mushroom,torch,tulip,campfire,rug,crystal,chest,ruby,banner,statue,throne,daisy,cactus,pumpkin,glowcap,cake,bigteddy,nest,cauldron,bookshelf,pond,xmas,swordrock,armorset,hoard,web,bats,pennant,lantern,skullwall,painting,window,crest hat:mouse,halo skin:gold,lime,aqua,pink,brown,lilac sec:white,orange,mint,lilac,navy,coal skin:onyx'.split(' ').flatMap(g => { const [a, l] = g.split(':'); return l.split(',').map(b => [a, b]); }), PAGE = Object.fromEntries(BOOK.map(([a, b], i) => [a + '-' + b, i]));
-const AZ = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', NUMS = ['coins', 'total', 'far', 'hs', 'tix', 'pot'], EXTRA = ['gobs', 'booms', 'heaven', 'revs', 'gifts'], POWS = ['hp', 'fly', 'fire', 'rage', 'magnet', 'rocket', 'shield'], EPOCH = Date.UTC(2026, 0, 1), DAY = 864e5;
+const AZ = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', NUMS = ['coins', 'total', 'far', 'hs', 'tix', 'pot'], EXTRA = ['gobs', 'booms', 'heaven', 'revs', 'gifts', 'unic'], POWS = ['hp', 'fly', 'fire', 'rage', 'magnet', 'rocket', 'shield'], EPOCH = Date.UTC(2026, 0, 1), DAY = 864e5;
 const sumOf = a => { let h = 2166136261; for (const b of a) h = Math.imul(h ^ b, 16777619); h ^= h >>> 15; return [h & 255, h >> 8 & 255, h >> 16 & 255]; };
 function pack(d) {
   const a = [], put = v => { v = Math.max(0, Math.floor(v) || 0); while (v > 127) { a.push(v % 128 + 128); v = Math.floor(v / 128); } a.push(v); }, list = l => { put(l.length); l.forEach(put); }, base = fresh().wear, z = v => { v = Math.round(v); return v < 0 ? -v * 2 - 1 : v * 2; };
@@ -448,7 +450,7 @@ function decode(t) {
   const d = fresh(); d.at = EPOCH + Math.min(get(), 40000) * DAY; for (const k of NUMS) d[k] = Math.min(get(), 1e9); let u = get(); for (const k of [...POWS].reverse()) { if (u % 6) d.up[k] = u % 6; u = Math.floor(u / 6); }
   const c = get(); for (let i = 0; i < c * 8 && !bad; i++) { if (p + (i >> 3) >= a.length) bad = true; else if (a[p + (i >> 3)] >> (i & 7) & 1 && BOOK[i]) { const [k, v] = BOOK[i]; if (k === 'den') d.den[v] = 1; else d.own[k + '-' + v] = 1; } } p += c;
   list(i => { const b = BOOK[i]; if (b && b[0] !== 'den') d.wear[b[0]] = b[1]; }); list(den(k => { d.stow[k] = 1; })); list(den(k => { d.flip[k] = 1; })); for (let q = get(); q > 0 && !bad; q--) { const i = get(), x = z(get()), y = z(get()); den(k => { d.place[k] = [x, y]; })(i); }
-  if (!bad && p < a.length) { let i = 0; list(v => { const k = EXTRA[i++]; if (k) d[k] = Math.min(v, 1e9); }); for (const k of ['heaven', 'revs']) d[k] = d[k] ? 1 : 0; }
+  if (!bad && p < a.length) { let i = 0; list(v => { const k = EXTRA[i++]; if (k) d[k] = Math.min(v, 1e9); }); for (const k of ['heaven', 'revs', 'unic']) d[k] = d[k] ? 1 : 0; }
   if (bad || p !== a.length) return null; const now = Save.d; return Object.assign(d, { mute: now.mute, nodot: now.nodot, day: now.day, prog: now.prog, paid: now.paid }); // 每日任務和聲音跟著這支手機
 }
 const feat = d => ACH.reduce((s, a) => s + a.l.filter(([n]) => (d[a.k] || 0) >= n).length, 0);
@@ -564,10 +566,10 @@ function poked() { if (!nap) return null; const u = (T - nap.t0) / NAP; if (u >=
 function poke(e) { if ($('home').hidden) return; const [x, y] = denAt(e); if (x < -152 || x > 88 || y < -58 || y > 14) return; const busy = poked(), n = nap && T - nap.t0 < NAP + 1 ? nap.n + 1 : 1; nap = { t0: busy ? T - NAP * .1 : T, k: ((nap ? nap.k : -1) + 1) % 3, n }; }
 function pickUp(e) {
   const [x, y, V] = denAt(e), d = Save.d; let best = null, bd = 1e9;
-  for (const k of owned()) if (!d.stow[k]) { const [a, b] = denSpot(d, k, V, PH), w = WALL.has(k), dx = Math.abs(x - a), dy = y - b; if (dx < 40 && (w ? Math.abs(dy) < 42 : dy > -80 && dy < 16)) { const q = Math.hypot(dx, w ? dy : dy + 28) - (k === sel ? 14 : 0); if (q < bd) { bd = q; best = [k, a - x, b - y]; } } }
+  for (const k of owned()) if (!d.stow[k]) { const [a, b, z] = denSpot(d, k, V, PH), [l, t, r, u] = denBox(k, d.flip[k]).map(v => v * z), mx = (l + r) / 2, my = (t + u) / 2, hw = Math.max(30, (r - l) / 2 + 6), hh = Math.max(30, (u - t) / 2 + 6), px = Math.abs(x - a - mx) / hw, py = Math.abs(y - b - my) / hh; if (px < 1 && py < 1) { const q = Math.hypot(px, py) - (k === sel ? .3 : 0); if (q < bd) { bd = q; best = [k, a - x, b - y]; } } }
   sel = best && best[0]; grab = best; tray(); $('tray').querySelector('[aria-pressed=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
 }
-function dragTo(e) { if (!grab) return; const [x, y, V] = denAt(e); Save.d.place[grab[0]] = denFit(grab[0], x + grab[1], y + grab[2], V, PH).map(Math.round); }
+function dragTo(e) { if (!grab) return; const [x, y, V] = denAt(e); Save.d.place[grab[0]] = denFit(grab[0], x + grab[1], y + grab[2], V, PH, Save.d.flip[grab[0]]).slice(0, 2).map(Math.round); }
 $('tray').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; sel = b.dataset.k; if (Save.d.stow[sel]) { delete Save.d.stow[sel]; Save.write(); } const x = $('tray').scrollLeft; tray(); $('tray').scrollLeft = x; });
 on('editBtn', edit); on('edOk', () => { sel = grab = null; Save.write(); show('home'); });
 on('edStow', () => { const d = Save.d; if (!sel) return; if (d.stow[sel]) delete d.stow[sel]; else d.stow[sel] = 1; Save.write(); tray(); });
