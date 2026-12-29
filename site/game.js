@@ -210,7 +210,7 @@ function flap() { // 點一下拍一次翅膀；按住會自動連拍
   for (let i = 0; i < 3; i++) star(G.x - 50, G.y + 10, G.v * .3);
 }
 function ignite() { G.fire = G.fireMax = 5.5 + lv('fire') * .8; G.fires++; }
-const EGG = { magnet: '金幣磁鐵', rocket: '衝刺', gem: '金幣變寶石', fire: '立刻噴火', shield: '雷電護盾', roar: '龍吼' };
+const EGG = { magnet: '金幣磁鐵', rocket: '衝刺', gem: '金幣升值', fire: '立刻噴火', shield: '雷電護盾', roar: '龍吼' };
 const FREEZE = .8;
 function roar() { // 龍吼：聲波掃過，畫面上的建築全部震碎，木桶失去支撐掉到地上才爆炸
   G.roar = .9; G.white = 1; G.shake = 20; G.grace = Math.max(G.grace, 1); G.wave = { x: G.x + 80, y: G.y - 30, r: 10, max: VW * 1.25 }; Snd.play('quake');
@@ -230,7 +230,7 @@ function flyTicket(d, dt, touch) {
   if (touch(o.x, o.y, 15)) { d.tk = null; d.tix++; Save.d.tix = (Save.d.tix || 0) + 1; Save.write(); Snd.play('ticket'); tip(`抽獎券（${d.tix}/${TKMAX}）`, 1.4); for (let i = 0; i < 12; i++) star(o.x, o.y, rnd(0, d.v * 1.6)); } else if (o.bye && o.rx > VW - CX + 40) d.tk = null;
 }
 function hatch(o) {
-  const k = o.k; G.white = .7; Snd.play('power'); G.pops.push({ x: G.x + 130, y: G.y - 10, icon: k, t: 0 }); tip(k === 'gem' && LOOT[Save.d.wear.loot] ? '金幣變' + LOOKS.find(l => l[0] === 'loot' && l[1] === Save.d.wear.loot)[2] : EGG[k], 1.3); for (let i = 0; i < 12; i++) star(o.x, o.y, rnd(0, G.v * 1.6));
+  const k = o.k; G.white = .7; Snd.play('power'); G.pops.push({ x: G.x + 130, y: G.y - 10, icon: k, t: 0 }); tip(EGG[k], 1.3); for (let i = 0; i < 12; i++) star(o.x, o.y, rnd(0, G.v * 1.6));
   if (k === 'roar') { G.pops.pop(); G.white = 0; G.freeze = FREEZE; return; }
   if (k === 'magnet') G.magnet = 10 + lv('magnet') * 2; if (k === 'rocket') { G.rocket = 3 + lv('rocket') * .6; G.roar = 1.1; const w = Save.d.wear; if (!Save.d.unic && w.skin === 'white' && w.jet === 'angel' && w.horn === 'unicorn' && w.tail === 'ribbon') { Save.d.unic = 1; Save.write(); } } if (k === 'gem') { G.gem = 9; } if (k === 'fire') { G.rage = 100; ignite(); } if (k === 'shield') G.shield = 7 + lv('shield') * 1.5;
 }
