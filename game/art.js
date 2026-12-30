@@ -575,6 +575,7 @@ const BADGE = {
   far: c => { c.translate(18.5, 15); c.scale(.56, .56); wing(c, .05, 0, SKINS.red, SECS.sand); },
   gobs: c => { c.scale(1.02, 1.02); goblin(c, { x: -1, y: 28, s: 0, run: 0 }, 0, {}); },
   booms: c => barrel(c, -1, 3, 0, -.12, .92),
+  safe: c => { c.save(); barrel(c, 7, 5, 0, .22, .66); c.restore(); const f = c => { c.moveTo(-8, -17); c.quadraticCurveTo(-1, -12, 6, -12.5); c.quadraticCurveTo(7, 8, -8, 18); c.quadraticCurveTo(-23, 8, -22, -12.5); c.quadraticCurveTo(-15, -12, -8, -17); c.closePath(); }; shapeC(c, null, f, '#fff', 5); shapeC(c, hg(c, -22, 6, '#2f7fe0', '#6fb8ff', '#3f8fe8'), f, INK, 1.8); c.strokeStyle = '#fff'; c.lineWidth = 3.6; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(-14.5, -.5); c.lineTo(-9.5, 5); c.lineTo(-1.5, -5.5); c.stroke(); },
   heaven: c => { const B = [[-13, 5, 9], [-4, -5, 11], [9, -2, 9], [15, 7, 7], [2, 7, 10]]; for (const [f, e] of [['#5b7fb0', 2], ['#fff', 0]]) { c.fillStyle = f; c.beginPath(); for (const [x, y, r] of B) { c.moveTo(x + r + e, y); c.arc(x, y, r + e, 0, TAU); } c.fill(); } c.fillStyle = '#cfe0f5'; c.beginPath(); c.ellipse(0, 12, 14, 3, 0, 0, TAU); c.fill(); },
   revs: c => { c.translate(0, 2); c.scale(.55, .55); potion(c); },
   gold: c => { for (const [x, y, z] of [[-11, 9, 1.05], [11, 9, 1.05], [0, -6, 1.3]]) { c.save(); c.translate(x, y); c.scale(z, z); disc0(c, 10.5, false); c.restore(); } },

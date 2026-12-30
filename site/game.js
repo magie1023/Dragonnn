@@ -14,6 +14,7 @@ const CNAME = { red: '赤紅', rose: '玫瑰', orange: '亮橙', blue: '深藍',
 // 成就：名稱和門檻都在這裡改，第三格是稀有度（0 銅、1 銀、2 金、3 彩色），圖案在 art.js 的 BADGE。達成與否直接從累計數字算出來，所以改門檻不用動存檔。hide 的在達成前顯示 ???
 const ACH = [
   { t: '單局飛行距離', k: 'far', u: 'm', do: '單局飛到', l: [[500, '起床氣', 0], [1000, '越飛越氣', 0], [2500, '氣鼠了！', 1], [5000, '全村的惡夢', 2]] },
+  { t: '毫髮無傷', k: 'safe', u: 'm', do: '沒被炸到，連續飛奔', l: [[2000, '炸不到我', 0], [4000, '炸藥絕緣體', 1], [6000, '天選之龍', 2]] }, // 扣血、復活、新一局都從 0 重算
   { t: '壓扁哥布林', k: 'gobs', u: '隻', do: '累計壓扁', l: [[500, '不小心踩到', 0], [2000, '哥布林鬆餅', 1], [10000, '瀕臨絕種', 2]] },
   { t: '引爆炸藥桶', k: 'booms', u: '個', do: '累計引爆', l: [[100, '小心火燭', 0], [500, '拆彈失敗', 1], [2000, '移動煙火秀', 2]] },
   { t: '收集金幣', k: 'gold', u: '枚', do: '局內累計獲得', l: [[1000, '惡龍的零用錢', 0], [5000, '惡龍的存錢筒', 1], [10000, '惡龍的財寶山', 2]] },
@@ -82,7 +83,7 @@ function start() {
   gobLook(); holy = false;
   Composite.clear(engine.world, false); Composite.add(engine.world, ground); wakeQ = []; boomQ = [];
   G = { sky: skyNow(), x: -40, y: -38, vy: 0, v: 340, air: false, held: 0, stam: 1, rage: 0, fire: 0, fireMax: 1, rocket: 0, magnet: 0, shield: 0, gem: 0, grace: 0, hp: 2 + lv('hp'), beat: 0, jaw: 1, flap: 0, fold: 0, ph: 0, vh: [], dead: 0, rot: 0, shake: 0, red: 0, white: 0, freeze: 0, rise: 0, ouch: 0, dash: 0, offer: OFFER, armed: false, roar: 0, wave: null, pts: 0, mult: 1, ring: 0, t: 0, coins: 0, gobs: 0, smash: 0, fires: 0, booms: 0, lives: 3,
-    next: 900, nextEgg: rnd(8, 12), blocks: [], gob: [], hang: [], coinsA: [], eggs: [], balls: [], parts: [], pops: [], warned: 0, tk: null, tix: 0, hurts: 0, news: [], flaps: 0, gate: 0, bright: 0, prep: null };
+    next: 900, nextEgg: rnd(8, 12), blocks: [], gob: [], hang: [], coinsA: [], eggs: [], balls: [], parts: [], pops: [], warned: 0, tk: null, tix: 0, hurts: 0, news: [], from: 0, safe: 0, flaps: 0, gate: 0, bright: 0, prep: null };
   for (let i = 0; i < 5; i++) addGob(230 + i * 70, { pack: i % 2 === 0 });
   hudSeen = {}; hold = false; mode = 'run'; show('hud'); Snd.init(); Snd.music = 'run'; Snd.play('roar'); $('hint').classList.add('on'); offer();
 }
@@ -204,7 +205,7 @@ function boom(x, y) {
 }
 function danger(x, y) { // 碰到炸藥桶
   boom(x, y); if (G.rocket > 0 || G.grace > 0 || G.shield > 0 || G.dead) return;
-  G.mult = 1; G.ring = 0; G.red = 1; G.hp--; G.hurts++; G.ouch = 1.3;
+  G.mult = 1; G.ring = 0; G.red = 1; G.hp--; G.hurts++; unscathed(); G.from = G.x; G.ouch = 1.3;
   if (G.hp >= 0) { G.grace = 1.6; G.vy = -330; G.air = true; G.v *= .6; if (G.hp === 0) tip('沒有心了，再中一次就倒下', 1.8); return; }
   G.dead = .001; G.vy = -420; hold = false; G.fire = 0; Snd.music = false;
 }
@@ -366,7 +367,7 @@ function draw() {
 }
 let hudSeen = {}; const once = (k, v, f) => { if (hudSeen[k] !== v) { hudSeen[k] = v; f(v); } };
 // 遊戲中達成就跳出名稱；這局的數字要到結束才存，所以用「存檔加上這局」來比
-const liveOf = k => { const v = Save.d[k] || 0; return k === 'far' ? Math.max(v, G.x / M) : k === 'gobs' ? v + G.gobs : k === 'booms' ? v + G.booms - G.hurts : k === 'gold' ? v + G.coins : v; };
+const liveOf = k => { const v = Save.d[k] || 0; return k === 'far' ? Math.max(v, G.x / M) : k === 'gobs' ? v + G.gobs : k === 'booms' ? v + G.booms - G.hurts : k === 'gold' ? v + G.coins : k === 'safe' ? Math.max(v, G.safe, G.dead ? 0 : (G.x - G.from) / M) : v; };
 const bells = []; let bellT = 0; // 通知一次出一個：滑進來、停 3 秒、收回去，再換下一個
 function bell() {
   if (bellT || !bells.length) return; const [k, name, tier, n] = bells.shift(), gift = prize(k, n); $('toastS').textContent = '達成成就' + (gift ? `，獲得${gift}` : ''); medal($('toastC'), k, tier, true); $('toastN').textContent = name; $('toast').classList.add('on'); $('hud').classList.add('bell'); Snd.play('win');
@@ -400,6 +401,7 @@ let page = 'set';
 // 「更新」欄的內容，新的寫在最上面，版本號接著往上加。只寫「新增」的內容，調整和修改不寫。彩蛋、隱藏成就和成就送的外觀不要寫進來
 const GIFTON = false; // 兌換碼暫時收起來（Han，2026-12-30）；改成 true 就會重新出現在設置，兌換紀錄都還在
 const NEWS = [
+  ['v0.23', '新增「毫髮無傷」成就'],
   ['v0.22', '新增帽子「浴帽」「小黃鴨」和龍角「刺角」'],
   ['v0.21', '新增特效「泡泡」'],
   ['v0.20', '新增龍的「特效」'],
@@ -431,12 +433,13 @@ function opt() {
 function down() { // 倒下：還有藥水就能復活
   if (G.lives < 1) return finish(); mode = 'revive'; const n = pots(); $('revN').textContent = `這趟還能復活 ${G.lives} 次`; $('revS').textContent = n ? `你有 ${n} 瓶復活藥水` : `沒有藥水了，可以花 ${POT} 金幣`; const can = n || Save.d.coins >= POT; $('revBtn').disabled = !can; $('revBtn').textContent = n ? '復活' : can ? `花 ${POT} 金幣復活` : '金幣不夠'; const c = $('potC').getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 140, 100); c.translate(70, 46); potion(c); show('revive');
 }
-function revive() { const n = pots(); if (n) Save.d.pot = n - 1; else if (Save.d.coins >= POT) Save.d.coins -= POT; else return; Save.write(); Object.assign(G, { dead: 0, rot: 0, lives: G.lives - 1, hp: 2 + lv('hp'), grace: 2.5, stam: 1, y: -26, vy: 0, air: true, v: 0, red: 0, rise: RISE, shake: 0, wave: null, roar: 0 }); hold = false; for (const b of G.hang) if (b.x < G.x + 260) b.gone = true; for (const q of G.gob) if (q.big && q.x < G.x + 260) q.gone = true; G.ouch = 0; mode = 'run'; if (!G.lives && !Save.d.revs) { Save.d.revs = 1; Save.write(); } Snd.play('revive'); show('hud'); }
+const unscathed = () => G.safe = Math.max(G.safe, (G.x - G.from) / M); // 這一局連續沒扣血的最遠一段（公尺）
+function revive() { const n = pots(); if (n) Save.d.pot = n - 1; else if (Save.d.coins >= POT) Save.d.coins -= POT; else return; Save.write(); Object.assign(G, { from: G.x, dead: 0, rot: 0, lives: G.lives - 1, hp: 2 + lv('hp'), grace: 2.5, stam: 1, y: -26, vy: 0, air: true, v: 0, red: 0, rise: RISE, shake: 0, wave: null, roar: 0 }); hold = false; for (const b of G.hang) if (b.x < G.x + 260) b.gone = true; for (const q of G.gob) if (q.big && q.x < G.x + 260) q.gone = true; G.ouch = 0; mode = 'run'; if (!G.lives && !Save.d.revs) { Save.d.revs = 1; Save.write(); } Snd.play('revive'); show('hud'); }
 function finish() {
   feats(true); bellOff();
   const m = Math.max(0, Math.floor(G.x / M)), sc = m + G.pts, d = Save.d, rec = sc > (d.hs || 0); mode = 'over'; tut = false; Snd.music = false;
   const ms = today(), got = { m, gob: G.gobs, smash: G.smash, coin: G.coins, fire: G.fires, boom: G.booms }; let bonus = 0; for (const k in got) d.prog[k] = (+d.prog[k] || 0) + got[k]; for (const [k, , max] of ms) if (d.prog[k] >= max && !d.paid[k]) { d.paid[k] = 1; bonus += PAY; }
-  d.gobs = (d.gobs || 0) + G.gobs; d.booms = (d.booms || 0) + G.booms - G.hurts; d.gold = (d.gold || 0) + G.coins;
+  d.gobs = (d.gobs || 0) + G.gobs; d.booms = (d.booms || 0) + G.booms - G.hurts; d.gold = (d.gold || 0) + G.coins; if (!G.dead) unscathed(); d.safe = Math.max(d.safe || 0, Math.floor(G.safe));
   d.hs = Math.max(d.hs || 0, sc); d.far = Math.max(d.far || 0, m); d.coins += G.coins + bonus; d.total += G.coins + bonus; Save.write();
   $('overT').textContent = rec ? '新紀錄' : '得分'; $('overS').textContent = num(sc); $('overN').textContent = rec ? '' : '最高 ' + num(d.hs); $('overC').textContent = num(G.coins) + (bonus ? ' + 任務 ' + bonus : ''); $('overM').textContent = num(m) + ' m';
   const t = Math.floor(G.t); $('overL').innerHTML = [['撞毀建材', num(G.smash)], ['壓扁哥布林', G.gobs], ['引爆炸藥桶', G.booms], ['本局抽獎券', `+${G.tix}${G.tix >= TKMAX ? ' (MAX)' : ''}`], ['時間', `${t / 60 | 0}:${String(t % 60).padStart(2, '0')}`], ['存款', num(d.coins)], ...(G.news.length ? [['新成就', G.news.slice(0, 2).join('、') + (G.news.length > 2 ? `等 ${G.news.length} 個` : '')]] : [])].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join(''); show('over');
@@ -445,7 +448,7 @@ function finish() {
    格式：MD + 英文數字。內容是整份進度壓成的位元組，最後 3 個是檢查碼。物品用 BOOK 裡的順序編號，所以 BOOK 只能在最後面加新物品，不能插隊、改名或刪除，否則舊的存檔碼會對不上。商店加了新物品也要加進 BOOK（寫成新的一段，例如 " horn:new1,new2"）。
    讀回來時只收認得的物品，數字限制範圍，貼到壞掉或亂改的代碼也不會弄壞遊戲 */
 const BOOK = 'horn:bone,gold,bull,ram,flame,antler,unicorn,demon hat:none,party,chef,cowboy,santa,pirate,tophat,viking,afro,wizard,crown tail:spade,mace,flame,ribbon,bow,heart,bell,balloon,fox,fin,lamp,scorpion,star,gem,peacock claw:bone,iron,gold,bear,web,hook,saber,crystal,flip,sneaker,rain,bunny,cowboy,jester,roller,armor ghat:cap,bald,bucket,party,chef,frog,cowboy,santa,pumpkin,pirate,viking,crown gfit:tunic,prison,beach,suit,ninja,bones,knight,hero gear:none,clown,mustache,patch,beard,shades garm:spear,pan,fish,fork,mallet,umbrella jet:rocket,firework,double,broom,cloud,plane,angel,phoenix blaze:orange,blue,green,pink,white,black,rainbow bolt:purple,yellow,blue,green,red,rainbow skin:red,rose,orange,blue,coal,white,jade,violet sec:sand,pink,yellow,sky,ash,wine stone:teal,ochre,mauve,blue,moss,clay,ice,lava,gold bg:purple,brown,maroon,navy,forest,black,dusk,aqua,plum gskin:green,blue,purple,pink,gray,orange den:fern,mushroom,torch,tulip,campfire,rug,crystal,chest,ruby,banner,statue,throne,daisy,cactus,pumpkin,glowcap,cake,bigteddy,nest,cauldron,bookshelf,pond,xmas,swordrock,armorset,hoard,web,bats,pennant,lantern,skullwall,painting,window,crest hat:mouse,halo skin:gold,lime,aqua,pink,brown,lilac sec:white,orange,mint,lilac,navy,coal skin:onyx loot:pink,shell,cash,crystal,jewel jet:cape aura:none,spark,ember,stars,bubble hat:shower,duck horn:spikes'.split(' ').flatMap(g => { const [a, l] = g.split(':'); return l.split(',').map(b => [a, b]); }), PAGE = Object.fromEntries(BOOK.map(([a, b], i) => [a + '-' + b, i]));
-const AZ = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', NUMS = ['coins', 'total', 'far', 'hs', 'tix', 'pot'], EXTRA = ['gobs', 'booms', 'heaven', 'revs', 'gifts', 'unic', 'gold', 'devil'], POWS = ['hp', 'fly', 'fire', 'rage', 'magnet', 'rocket', 'shield'], EPOCH = Date.UTC(2026, 0, 1), DAY = 864e5;
+const AZ = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', NUMS = ['coins', 'total', 'far', 'hs', 'tix', 'pot'], EXTRA = ['gobs', 'booms', 'heaven', 'revs', 'gifts', 'unic', 'gold', 'devil', 'safe'], POWS = ['hp', 'fly', 'fire', 'rage', 'magnet', 'rocket', 'shield'], EPOCH = Date.UTC(2026, 0, 1), DAY = 864e5;
 const sumOf = a => { let h = 2166136261; for (const b of a) h = Math.imul(h ^ b, 16777619); h ^= h >>> 15; return [h & 255, h >> 8 & 255, h >> 16 & 255]; };
 function pack(d) {
   const a = [], put = v => { v = Math.max(0, Math.floor(v) || 0); while (v > 127) { a.push(v % 128 + 128); v = Math.floor(v / 128); } a.push(v); }, list = l => { put(l.length); l.forEach(put); }, base = fresh().wear, z = v => { v = Math.round(v); return v < 0 ? -v * 2 - 1 : v * 2; };
@@ -550,11 +553,14 @@ function deal(act) {
   return { n: L ? L[2] : COLORS[a][0] + '：' + CNAME[k], c: own ? 0 : L ? L[3] : COLORS[a][1], bad: L && !won(L), wear: [a, k], go() { d.own[id] = 1; d.wear[a] = k; } };
 }
 function settle(act) { const x = deal(act), d = Save.d; if (x.bad || d.coins < x.c) return; d.coins -= x.c; x.go(); Snd.play('power'); Save.write(); if (x.wear && isFoe(x.wear[0])) { gobLook(); if (jobs) { jobs.push(...gobJobs()); setTimeout(warm, 60); } } const y = $('items').scrollTop; shop(); $('items').scrollTop = y; }
-// 商店的捲動條：iPhone 內建的停下來就會消失，所以自己畫。平常半透明，滑動時變明顯，內容不用捲就不顯示
-{ const box = $('items'), bar = $('slide'); let off = 0;
-  const fit = () => { const h = box.clientHeight, all = box.scrollHeight, need = h > 0 && all > h + 4; bar.hidden = !need; if (!need) return; const len = Math.max(44, h * h / all); bar.style.height = len + 'px'; bar.style.transform = `translateY(${box.offsetTop + clamp(box.scrollTop / (all - h), 0, 1) * (h - len)}px)`; };
-  box.addEventListener('scroll', () => { fit(); bar.classList.add('on'); clearTimeout(off); off = setTimeout(() => bar.classList.remove('on'), 500); }, { passive: true });
-  new ResizeObserver(fit).observe(box); new MutationObserver(fit).observe(box, { childList: true }); }
+// 捲動條：iPhone 內建的停下來就會消失，所以自己畫在紙的右緣。平常半透明，滑動時變明顯，內容不用捲就不顯示
+function slider(card, boxes) { // boxes 依序找第一個正在顯示、而且捲得動的區塊
+  const bar = document.createElement('i'); bar.className = 'slide'; bar.setAttribute('aria-hidden', 'true'); card.append(bar); let off = 0, box = null;
+  const fit = () => { box = boxes().find(b => b && b.clientHeight && b.scrollHeight > b.clientHeight + 4); bar.hidden = !box; if (!box) return; const h = box.clientHeight, all = box.scrollHeight, len = Math.max(44, h * h / all), top = box.getBoundingClientRect().top + box.clientTop - card.getBoundingClientRect().top - card.clientTop; bar.style.height = len + 'px'; bar.style.transform = `translateY(${top + clamp(box.scrollTop / (all - h), 0, 1) * (h - len)}px)`; };
+  card.addEventListener('scroll', e => { fit(); if (e.target !== box) return; bar.classList.add('on'); clearTimeout(off); off = setTimeout(() => bar.classList.remove('on'), 500); }, { passive: true, capture: true });
+  new ResizeObserver(fit).observe(card); new MutationObserver(fit).observe(boxes().at(-1), { childList: true, subtree: true });
+}
+slider($('items').parentNode, () => [$('items')]); slider($('optB').parentNode, () => [page === 'news' && $('optN').querySelector('dl'), $('optB')]);
 let want = null;
 function ask(act, src) {
   const x = deal(act), d = Save.d, short = x.c - d.coins, c = $('buyC').getContext('2d'); want = act; $('buyN').textContent = x.n; $('buyP').textContent = num(x.c); $('buyL').textContent = short > 0 ? `還差 ${num(short)} 金幣` : `買完剩 ${num(d.coins - x.c)} 金幣`; $('buyOk').disabled = short > 0; $('buyOk').textContent = short > 0 ? '金幣不夠' : '確定購買';
