@@ -55,7 +55,7 @@ if (window.MD_FIREBASE && K && S) {
 
   /* ---------- 存檔畫面：改成短碼 ---------- */
   const put = () => { $('codeT').value = me.code ? nice(me.code) : '連線中…'; $('codeCopy').disabled = !me.code; };
-  $('codeOut').querySelector('p').textContent = '記住這組碼就好，進度會自動存到雲端。換手機時輸入它就能恢復。別告訴別人，知道的人也能改你的進度。'; $('codeIn').querySelector('p').textContent = '輸入存檔碼來恢復'; $('codeP').placeholder = '例如 ABCD-2345'; $('codeP').rows = $('codeT').rows = 2; $('code').classList.add('web');
+  $('codeOut').querySelector('p').textContent = '記住這組碼就好，進度會自動存到雲端。換手機時輸入它就能恢復。第一次存檔請務必點擊複製記好儲存碼。'; $('codeIn').querySelector('p').textContent = '輸入存檔碼來恢復'; $('codeP').placeholder = '例如 ABCD-2345'; $('codeP').rows = $('codeT').rows = 2; $('code').classList.add('web');
   window.MDOnline = {
     code() { put(); account().then(() => { put(); if (me.dirty) soon(0); }).catch(() => { $('codeT').value = K.pack(S.d); $('codeCopy').disabled = false; K.codeSay('連不上雲端，先給你離線用的長碼'); }); },
     async check(text) { // 回傳 true 代表已處理；長碼交給原本的流程
@@ -75,12 +75,12 @@ if (window.MD_FIREBASE && K && S) {
   const seat = () => { const V = denView(innerWidth, innerHeight), [x, y, w, h] = BOARD, s = $('rankBtn').style, p = 6; s.left = V.cx + x * V.s - p + 'px'; s.top = V.cy + y * V.s - p + 'px'; s.width = w * V.s + p * 2 + 'px'; s.height = h * V.s + p * 2 + 'px'; }; seat(); addEventListener('resize', seat);
   document.body.insertAdjacentHTML('beforeend', `<section id="rank" class="screen sheet full" hidden><div class="card"><h2>排行榜</h2><button id="rankX" class="x" aria-label="關閉">✕</button>
     <div class="row tabs"><button data-k="hs">最高分</button><button data-k="far">最遠</button></div><div id="rankL"></div>
-    <div id="rankMe"><p id="rankI"></p><form id="rankF"><input id="rankN" maxlength="20" placeholder="你的暱稱" aria-label="你的暱稱" autocomplete="off" enterkeyhint="done"><button class="ok">上榜</button></form><button id="rankE">改暱稱</button><p id="rankM" role="status"></p></div></div></section>`);
+    <div id="rankMe"><p id="rankI"></p><form id="rankF"><input id="rankN" maxlength="20" placeholder="你的暱稱" aria-label="你的暱稱" autocomplete="off" enterkeyhint="done"><button class="ok">上榜</button></form><button id="rankE">改暱稱</button><p id="rankM" role="status"></p><p id="rankS">若未存檔，將無法保存排行</p></div></div></section>`);
   K.SCR.push('rank'); let by = 'hs', cache = {}, edit = false, turn = 0; const say = t => { $('rankM').textContent = t; }, el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; e.textContent = x; return e; };
   const val = (k, n) => K.num(n || 0) + (k === 'far' ? ' m' : '');
   async function load(k) {
     const old = cache[k]; if (old && Date.now() - old.t < 30000) return old; await login(); const q = collection(db, 'scores'), list = (await wait(getDocs(query(q, orderBy(k, 'desc'), limit(TOP))))).docs.map(d => ({ id: d.id, ...d.data() }));
-    let pos = list.findIndex(r => r.id === me.pid) + 1, mine = list[pos - 1]; if (!pos && me.name) { mine = (await wait(getDoc(doc(db, 'scores', me.pid)))).data(); if (mine) pos = (await wait(getCount(query(q, where(k, '>', mine[k]))))).data().count + 1; }
+    let pos = list.findIndex(r => r.id === me.pid) + 1, mine = list[pos - 1]; if (mine) pos = list.findIndex(r => r[k] === mine[k]) + 1; /* 同分算同名次 */ if (!pos && me.name) { mine = (await wait(getDoc(doc(db, 'scores', me.pid)))).data(); if (mine) pos = (await wait(getCount(query(q, where(k, '>', mine[k]))))).data().count + 1; }
     return cache[k] = { t: Date.now(), list, pos, mine };
   }
   function foot(r) { const need = !me.name || edit; $('rankF').hidden = !need; $('rankE').hidden = need; $('rankI').textContent = !me.name ? '取個暱稱，你的最高紀錄就會上榜' : edit ? '換一個新暱稱' : r?.pos ? `你是第 ${r.pos} 名，${val(by, r.mine[by])}` : me.name; }
