@@ -49,8 +49,10 @@ function troop(c, w, h, wear) { // 敵人預覽：一般、背包、背炸藥的
 const DEN = [['fern', '蕨類', 80], ['mushroom', '蘑菇', 100], ['torch', '火把', 100], ['tulip', '鬱金香', 150], ['campfire', '營火', 200], ['rug', '龍床毯', 200], ['crystal', '藍水晶', 300], ['chest', '寶箱', 350], ['ruby', '紅水晶', 400], ['banner', '哥布林戰旗', 500], ['statue', '哥布林石像', 700], ['throne', '龍王座', 900],
   ['daisy', '小白花', 80], ['cactus', '仙人掌盆栽', 120], ['pumpkin', '南瓜燈', 150], ['glowcap', '發光蘑菇', 200], ['cake', '生日蛋糕', 200], ['bigteddy', '大泰迪熊', 250], ['nest', '龍蛋窩', 300], ['cauldron', '女巫大鍋', 300], ['bookshelf', '書櫃', 350], ['pond', '錦鯉池', 400], ['xmas', '聖誕樹', 400], ['swordrock', '石中劍', 450], ['armorset', '騎士鎧甲架', 500], ['hoard', '寶藏山', 1000],
   ['web', '蜘蛛網', 80], ['bats', '蝙蝠群', 150], ['pennant', '彩旗串', 150], ['lantern', '吊燈籠', 200], ['skullwall', '骷髏壁燈', 250], ['painting', '龍的畫像', 300], ['window', '月光圓窗', 350], ['crest', '盾牌與雙劍', 400]];
-const MIS = [['m', '累積飛奔 3000 m', 3000], ['gob', '壓扁 60 隻哥布林', 60], ['smash', '撞毀 300 塊建材', 300], ['coin', '撿 300 枚金幣', 300], ['fire', '噴火 4 次', 4], ['boom', '引爆 12 個炸藥桶', 12]], PAY = 150;
-function today() { const d = new Date(), k = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); if (Save.d.day !== k) { Save.d.day = k; Save.d.prog = {}; Save.d.paid = {}; } const n = Math.floor((d - d.getTimezoneOffset() * 6e4) / 864e5); return [0, 1, 2].map(i => MIS[(n + i * 2) % 6]); }
+const MIS = [['m', '累積飛奔 3000 m', 3000], ['gob', '壓扁 60 隻哥布林', 60], ['smash', '撞毀 300 塊建材', 300], ['coin', '撿 300 枚金幣', 300], ['fire', '噴火 4 次', 4], ['boom', '引爆 12 個炸藥桶', 12]], PAY = 100;
+// 任務一天換兩批：手機時間 0 點和 12 點。連續兩批的三項任務完全不同
+const shift = (d = new Date()) => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate() + (d.getHours() < 12 ? 'a' : 'b');
+function today() { const d = new Date(), k = shift(d); if (Save.d.day !== k) { Save.d.day = k; Save.d.prog = {}; Save.d.paid = {}; } const n = Math.floor((d - d.getTimezoneOffset() * 6e4) / 432e5); return [0, 1, 2].map(i => MIS[(n + i * 2) % 6]); }
 const lv = k => Math.min(Save.d.up[k] || 0, upMax(UPS.find(u => u.id === k))), dotted = () => !Save.d.nodot && (Save.d.tix || 0) >= SPIN, // 等級超過上限只算到上限，存檔裡的數字不改
    pots = () => Save.d.pot ?? 1, num = n => n.toLocaleString('en-US');
 
@@ -387,9 +389,10 @@ function hud() {
 /* ---------- 畫面切換 ---------- */
 let back = 'home'; const SCR = ['home', 'shop', 'over', 'paused', 'revive', 'edit', 'code', 'opt'];
 function show(id) { for (const k of SCR) $(k).hidden = k !== id; $('hud').hidden = !['hud', 'paused', 'revive'].includes(id); if (id === 'home') home(); if (id === 'shop') shop(); if (id === 'code') codeOpen(); if (id === 'opt') opt(); }
+function tasks() { const ms = today(); $('missions').innerHTML = '<li><b>任務<small>每日 12:00/00:00 更新</small></b><span>每項 ' + PAY + ' 金幣</span></li>' + ms.map(([k, n, max]) => { const v = Math.min(max, Math.floor(+Save.d.prog[k] || 0)); return `<li class="${v >= max ? 'fin' : ''}"><span>${n}</span><span>${v >= max ? '完成' : v + '/' + max}</span></li>`; }).join(''); }
+setInterval(() => { if (mode === 'home' && Save.d.day !== shift()) tasks(); }, 20000); // 停在主頁面時，時間到了也會換
 function home() {
-  mode = 'home'; Snd.music = 'home'; const ms = today();
-  $('missions').innerHTML = '<li><b>每日任務</b><span>每項 ' + PAY + ' 金幣</span></li>' + ms.map(([k, n, max]) => { const v = Math.min(max, Math.floor(+Save.d.prog[k] || 0)); return `<li class="${v >= max ? 'fin' : ''}"><span>${n}</span><span>${v >= max ? '完成' : v + '/' + max}</span></li>`; }).join('');
+  mode = 'home'; Snd.music = 'home'; tasks();
   $('shopBtn').classList.toggle('dot', dotted()); // 抽獎券夠抽一次時，商店亮紅點
 }
 /* ---------- 選項：聲音與成就 ---------- */
@@ -463,7 +466,7 @@ function decode(t) {
   const c = get(); for (let i = 0; i < c * 8 && !bad; i++) { if (p + (i >> 3) >= a.length) bad = true; else if (a[p + (i >> 3)] >> (i & 7) & 1 && BOOK[i]) { const [k, v] = BOOK[i]; if (k === 'den') d.den[v] = 1; else d.own[k + '-' + v] = 1; } } p += c;
   list(i => { const b = BOOK[i]; if (b && b[0] !== 'den') d.wear[b[0]] = b[1]; }); list(den(k => { d.stow[k] = 1; })); list(den(k => { d.flip[k] = 1; })); for (let q = get(); q > 0 && !bad; q--) { const i = get(), x = z(get()), y = z(get()); den(k => { d.place[k] = [x, y]; })(i); }
   if (!bad && p < a.length) { let i = 0; list(v => { const k = EXTRA[i++]; if (k) d[k] = Math.min(v, 1e9); }); for (const k of ['heaven', 'revs', 'unic', 'devil']) d[k] = d[k] ? 1 : 0; }
-  if (bad || p !== a.length) return null; const now = Save.d; return Object.assign(d, { mute: now.mute, nodot: now.nodot, day: now.day, prog: now.prog, paid: now.paid }); // 每日任務和聲音跟著這支手機
+  if (bad || p !== a.length) return null; const now = Save.d; return Object.assign(d, { mute: now.mute, nodot: now.nodot, day: now.day, prog: now.prog, paid: now.paid }); // 任務和聲音跟著這支手機
 }
 const feat = d => ACH.reduce((s, a) => s + a.l.filter(([n]) => (d[a.k] || 0) >= n).length, 0);
 let found = null, askOpt = {}; const codeSay = (t, good) => { $('codeM').textContent = t; $('codeM').classList.toggle('good', !!good); };
