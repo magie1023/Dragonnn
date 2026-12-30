@@ -395,6 +395,7 @@ function home() {
 /* ---------- 選項：聲音與成就 ---------- */
 let page = 'set';
 // 「更新」欄的內容，新的寫在最上面，版本號接著往上加。只寫「新增」的內容，調整和修改不寫。彩蛋、隱藏成就和成就送的外觀不要寫進來
+const GIFTON = false; // 兌換碼暫時收起來（Han，2026-12-30）；改成 true 就會重新出現在設置，兌換紀錄都還在
 const NEWS = [
   ['v0.22', '新增帽子「浴帽」「小黃鴨」和龍角「刺角」'],
   ['v0.21', '新增特效「泡泡」'],
@@ -402,7 +403,7 @@ const NEWS = [
   ['v0.19', '新增衝刺造型「魔王披風」'],
   ['v0.18', '新增收集金幣成就和「寶石金幣造型」'],
   ['v0.17', '新增成就「真假獨角獸」'],
-  ['v0.16', '新增「兌換碼」和排行榜頭像'],
+  ['v0.16', GIFTON ? '新增「兌換碼」和排行榜頭像' : '新增排行榜頭像'],
   ['v0.15', '新增「墨黑」龍'],
   ['v0.14', '新增更多龍的顏色'],
   ['v0.13', '新增「設置」和「更新」'],
@@ -564,7 +565,7 @@ $('shop').addEventListener('click', e => {
 });
 const on = (id, f) => $(id).addEventListener('click', () => { Snd.init(); f(); });
 on('buyOk', () => { const a = want; shut(); if (a) settle(a); }); on('buyNo', shut); on('dash', dash); on('play', start); on('again', start); on('shopBtn', () => { back = 'home'; show('shop'); }); on('shopX', () => { shut(); show(back); }); on('overHome', () => show('home')); on('codeBtn', () => show('code')); on('codeX', () => show('home')); on('codeCopy', codeCopy); on('codeGo', codeCheck); on('codeNo', () => { const o = askOpt; codeAsk(null); o.cancel?.(); }); on('codeYes', codeUse); on('revBtn', revive); on('revX', finish);
-on('muteBtn', () => { Save.d.mute = !Save.d.mute; if (!Save.d.mute) { Snd.shut(); Snd.init(); } Snd.mute(Save.d.mute); Save.write(); opt(); }); on('dotBtn', () => { Save.d.nodot = !Save.d.nodot; Save.write(); opt(); }); on('optBtn', () => { page = 'set'; $('giftI').value = ''; giftSay(''); show('opt'); }); $('giftF').addEventListener('submit', e => { e.preventDefault(); gift(); }); on('optX', () => show('home')); $('optT').addEventListener('click', e => { if (e.target.dataset.k) { page = e.target.dataset.k; opt(); $('optB').scrollTop = 0; } });
+on('muteBtn', () => { Save.d.mute = !Save.d.mute; if (!Save.d.mute) { Snd.shut(); Snd.init(); } Snd.mute(Save.d.mute); Save.write(); opt(); }); on('dotBtn', () => { Save.d.nodot = !Save.d.nodot; Save.write(); opt(); }); on('optBtn', () => { page = 'set'; $('giftI').value = ''; giftSay(''); show('opt'); }); $('giftF').hidden = !GIFTON; $('giftF').addEventListener('submit', e => { e.preventDefault(); if (GIFTON) gift(); }); on('optX', () => show('home')); $('optT').addEventListener('click', e => { if (e.target.dataset.k) { page = e.target.dataset.k; opt(); $('optB').scrollTop = 0; } });
 /* ---------- 佈置巢穴 ---------- */
 let sel = null, grab = null; const owned = () => Object.keys(SPOTS).filter(k => Save.d.den[k]);
 function tray() {
