@@ -55,7 +55,7 @@ if (window.MD_FIREBASE && K && S) {
 
   /* ---------- 存檔畫面：改成短碼 ---------- */
   const put = () => { $('codeT').value = me.code ? nice(me.code) : '連線中…'; $('codeCopy').disabled = !me.code; };
-  $('codeOut').querySelector('p').textContent = '記住這組碼就好，進度會自動存到雲端。換手機時輸入它就能恢復。第一次存檔請務必點擊複製記好儲存碼。'; $('codeIn').querySelector('p').textContent = '輸入存檔碼來恢復'; $('codeP').placeholder = '例如 ABCD-2345'; $('codeP').rows = $('codeT').rows = 2; $('code').classList.add('web');
+  $('codeOut').querySelector('p').textContent = '記住這組碼就好，進度會自動存到雲端。換手機時輸入它就能恢復。第一次存檔請務必點擊複製記好存檔碼。'; $('codeIn').querySelector('p').textContent = '輸入存檔碼來恢復'; $('codeP').placeholder = '例如 ABCD-2345'; $('codeP').rows = $('codeT').rows = 2; $('code').classList.add('web');
   window.MDOnline = {
     code() { put(); account().then(() => { put(); if (me.dirty) soon(0); }).catch(() => { $('codeT').value = K.pack(S.d); $('codeCopy').disabled = false; K.codeSay('連不上雲端，先給你離線用的長碼'); }); },
     async check(text) { // 回傳 true 代表已處理；長碼交給原本的流程
