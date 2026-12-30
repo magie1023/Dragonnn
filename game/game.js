@@ -550,6 +550,11 @@ function deal(act) {
   return { n: L ? L[2] : COLORS[a][0] + '：' + CNAME[k], c: own ? 0 : L ? L[3] : COLORS[a][1], bad: L && !won(L), wear: [a, k], go() { d.own[id] = 1; d.wear[a] = k; } };
 }
 function settle(act) { const x = deal(act), d = Save.d; if (x.bad || d.coins < x.c) return; d.coins -= x.c; x.go(); Snd.play('power'); Save.write(); if (x.wear && isFoe(x.wear[0])) { gobLook(); if (jobs) { jobs.push(...gobJobs()); setTimeout(warm, 60); } } const y = $('items').scrollTop; shop(); $('items').scrollTop = y; }
+// 商店的捲動條：iPhone 內建的停下來就會消失，所以自己畫。平常半透明，滑動時變明顯，內容不用捲就不顯示
+{ const box = $('items'), bar = $('slide'); let off = 0;
+  const fit = () => { const h = box.clientHeight, all = box.scrollHeight, need = h > 0 && all > h + 4; bar.hidden = !need; if (!need) return; const len = Math.max(44, h * h / all); bar.style.height = len + 'px'; bar.style.transform = `translateY(${box.offsetTop + clamp(box.scrollTop / (all - h), 0, 1) * (h - len)}px)`; };
+  box.addEventListener('scroll', () => { fit(); bar.classList.add('on'); clearTimeout(off); off = setTimeout(() => bar.classList.remove('on'), 500); }, { passive: true });
+  new ResizeObserver(fit).observe(box); new MutationObserver(fit).observe(box, { childList: true }); }
 let want = null;
 function ask(act, src) {
   const x = deal(act), d = Save.d, short = x.c - d.coins, c = $('buyC').getContext('2d'); want = act; $('buyN').textContent = x.n; $('buyP').textContent = num(x.c); $('buyL').textContent = short > 0 ? `還差 ${num(short)} 金幣` : `買完剩 ${num(d.coins - x.c)} 金幣`; $('buyOk').disabled = short > 0; $('buyOk').textContent = short > 0 ? '金幣不夠' : '確定購買';
