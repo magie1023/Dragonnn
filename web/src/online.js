@@ -1,13 +1,13 @@
 // 獨立網站版：排行榜與短碼雲端存檔。沒網路或 Firebase 出錯時，遊戲照常玩、存在手機裡
 import { initializeApp } from 'firebase/app';
-import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, inMemoryPersistence, signInAnonymously, connectAuthEmulator } from 'firebase/auth';
+import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, inMemoryPersistence, signInAnonymously, connectAuthEmulator, GoogleAuthProvider, browserPopupRedirectResolver, signInWithPopup, signInWithCredential, updateCurrentUser, signOut } from 'firebase/auth';
 import { getFirestore, connectFirestoreEmulator, doc, collection, getDoc, getDocs, setDoc, query, orderBy, limit, where, getCount, serverTimestamp } from 'firebase/firestore/lite';
 
 const K = window.MDKit, S = window.MDSave, $ = i => document.getElementById(i), KEY = 'md-online-1', TOP = 30, ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 if (window.MD_FIREBASE && K && S) {
   const app = initializeApp(window.MD_FIREBASE), auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence, inMemoryPersistence] }), db = getFirestore(app);
   if (window.MD_EMU) { connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); connectFirestoreEmulator(db, '127.0.0.1', 8080); }
-  // me：code 存檔碼、pid 玩家編號、name 暱稱、rev 雲端第幾版、dirty 有還沒上傳的進度、sent 已上榜的成績
+  // me：uid 這支手機登入的帳號、g 用 Google 登入時的 Email、code 存檔碼、pid 玩家編號、name 暱稱、rev 雲端第幾版、dirty 有還沒上傳的進度、sent 已上榜的成績
   let me = {}; try { me = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {} const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(me)); } catch {} };
   const wait = p => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Error('timeout')), 12000))]);
   const nice = c => c.slice(0, 4) + '-' + c.slice(4), denied = e => e?.code === 'permission-denied';
@@ -18,7 +18,7 @@ if (window.MD_FIREBASE && K && S) {
   let opening = null; // 第一次用到線上功能時，才幫玩家開雲端存檔
   const account = () => me.code ? login() : opening ??= (async () => {
     const u = await login(), code = newCode(), data = K.pack(S.d); await wait(setDoc(doc(db, 'saves', code), { data, pid: u.uid, rev: 1, at: serverTimestamp() })); await link(u, code);
-    me = { code, pid: u.uid, rev: 1, last: data }; if (K.pack(S.d) !== data) { me.dirty = true; soon(); } keep(); return u;
+    me = { code, pid: u.uid, rev: 1, last: data, uid: u.uid, g: me.g }; if (K.pack(S.d) !== data) { me.dirty = true; soon(); } keep(); return u;
   })().finally(() => { opening = null; });
 
   /* ---------- 雲端存檔 ---------- */
@@ -28,7 +28,7 @@ if (window.MD_FIREBASE && K && S) {
   async function sync() {
     if (!me.code || busy || asking) return; if (K.mode === 'run') return soon(8000); busy = true; const code = me.code;
     try {
-      await login(); const snap = await wait(getDoc(doc(db, 'saves', code))); if (code !== me.code) return; const c = snap.exists() ? snap.data() : null;
+      await whose(await login()); if (asking || code !== me.code) return; const snap = await wait(getDoc(doc(db, 'saves', code))); if (code !== me.code) return; const c = snap.exists() ? snap.data() : null;
       if (c && c.rev !== me.rev) { const d = K.unpack(c.data); if (!d) { if (K.mode === 'home' && !sessionStorage.getItem('md-new')) { sessionStorage.setItem('md-new', 1); location.reload(); } return; } /* 看不懂代表存檔來自更新的版本：重新整理拿新版，絕不能用舊的蓋掉 */ if (d && K.mode === 'run') return soon(8000); if (d && c.data !== K.pack(S.d)) return clash(d, c); me.rev = c.rev; }
       const data = K.pack(S.d); if (c && data !== me.last) { await wait(setDoc(doc(db, 'saves', code), { data, pid: c.pid, rev: c.rev + 1, at: serverTimestamp() })); me.rev = c.rev + 1; me.last = data; }
       me.dirty = K.pack(S.d) !== data; keep(); await score(); fails = 0; if (me.dirty) soon();
@@ -53,18 +53,74 @@ if (window.MD_FIREBASE && K && S) {
     me.sent = k; keep(); cache = {};
   }
 
+  /* ---------- Google 登入（選用） ---------- */
+  // players/{Google uid} 記著這個帳號用哪個存檔碼，所以換手機登入就找得回來。先用另一個 app 登入，玩家選好進度才換掉目前的帳號，中途取消就什麼都沒變
+  let g2 = null, pend = false, sure = false, seen = false, logging = false;
+  const UA = navigator.userAgent, LINE = / Line\//i.test(UA), INAPP = LINE || /FBAN|FBAV|FB_IAB|Instagram|Barcelona|MicroMessenger|; wv\)/i.test(UA); // Google 會擋 App 內建瀏覽器
+  function ready() { // 一打開存檔頁就先準備好，按下按鈕才能馬上開視窗，不會被 Safari 擋
+    if (g2 || me.g || INAPP) return; const a = initializeApp(window.MD_FIREBASE, 'google'), au = initializeAuth(a, { persistence: inMemoryPersistence, popupRedirectResolver: browserPopupRedirectResolver }), d = getFirestore(a);
+    if (window.MD_EMU) { connectAuthEmulator(au, 'http://127.0.0.1:9099', { disableWarnings: true }); connectFirestoreEmulator(d, '127.0.0.1', 8080); } g2 = { au, d };
+  }
+  async function whose(u) { // 確認這支手機的帳號有對到目前的存檔碼
+    if (me.g && u.isAnonymous) { delete me.g; gate(); } if (me.uid && me.uid !== u.uid) me.link = true; me.uid = u.uid;
+    if (me.link) { await link(u, me.code); delete me.link; } keep(); if (!me.g || seen || K.mode !== 'home') return;
+    const code = await codeOf(db, u); seen = true; if (code && code !== me.code) await pick(db, u, code); // 同一個帳號在別支手機換了存檔
+  }
+  const codeOf = async (d, u) => (await wait(getDoc(doc(d, 'players', u.uid)))).data()?.code;
+  const blank = d => !['total', 'far', 'hs', 'coins', 'tix', 'gifts'].some(k => d[k]);
+  const enter = async u => { if (auth.currentUser?.uid !== u.uid) await updateCurrentUser(auth, u); me.uid = u.uid; me.g = u.email || 'Google'; seen = true; keep(); };
+  const mine = async u => { await enter(u); me.link = true; keep(); await link(u, me.code); delete me.link; me.sent = null; keep(); }; // 帳號改記這支手機的存檔
+  async function pick(d, u, code) { // 帳號裡已有另一份存檔
+    const snap = await wait(getDoc(doc(d, 'saves', code))); if (!snap.exists()) { await mine(u); return true; } const c = snap.data(), got = K.unpack(c.data); if (!got) throw Error('old');
+    const s = (await wait(getDoc(doc(d, 'scores', c.pid)))).data(), old = me.code, empty = blank(S.d); asking = pend = true; if ($('code').hidden) K.show('code');
+    K.codeAsk(got, { title: '這個 Google 帳號已經有進度', note: `選一份接著玩。沒選的不會刪除，之後輸入它的存檔碼就能找回。帳號裡的是 ${nice(code)}，這支手機的是 ${nice(old)}。`, no: '用這支手機的', yes: '用帳號裡的', col: '帳號',
+      before() { asking = pend = false; me = { code, pid: c.pid, rev: c.rev, last: c.data, name: s?.name, look: s?.look, uid: me.uid, g: me.g }; keep(); enter(u).then(() => { gate(); soon(100); }).catch(() => {}); },
+      cancel() { asking = pend = false; mine(u).then(() => { put(); K.codeSay('登入好了，保留這支手機的進度', true); soon(100); }).catch(() => { put(); K.codeSay('連線不穩，等一下會自動再試'); soon(); }); } });
+    if (empty) { $('codeYes').click(); K.codeSay('登入好了，進度回來了', true); } return false;
+  }
+  async function google() {
+    if (logging || !g2) return; logging = true; K.codeSay('登入中…', true);
+    try {
+      const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); const u = (await (window.MD_EMU?.token ? signInWithCredential(g2.au, GoogleAuthProvider.credential(window.MD_EMU.token)) : signInWithPopup(g2.au, p))).user;
+      await account(); for (let i = 0; i < 2 && me.dirty; i++) { while (busy) await new Promise(r => setTimeout(r, 100)); await sync(); } if (asking) return;
+      const code = await codeOf(g2.d, u); if (code && code !== me.code) { if (!await pick(g2.d, u, code)) return; } else if (code) await enter(u); else await mine(u);
+      put(); K.codeSay('登入好了，換手機時登入就能接著玩', true); soon(100);
+    } catch (e) {
+      const c = e?.code || ''; put(); K.codeSay(/closed-by-user|cancelled/.test(c) ? '登入取消了，進度沒有改變' : /blocked/.test(c) ? '登入視窗被瀏覽器擋住了，請再按一次' : /not-allowed|unauthorized-domain|configuration-not-found/.test(c) ? 'Google 登入還沒開放，請先用存檔碼' : e?.message === 'old' ? '遊戲有新版本，請重新整理後再登入' : '登入沒有成功，請檢查網路後再試');
+    } finally { logging = false; }
+  }
+  async function leave() { // 登出：確定都存到雲端了，才把這支手機清成新玩家
+    if (!sure) { sure = true; gate(); return K.codeSay('登出後這支手機會從頭開始，進度留在你的帳號裡，再登入就會回來。'); }
+    if (logging) return; logging = true; K.codeSay('存檔中…', true);
+    try {
+      while (busy) await new Promise(r => setTimeout(r, 100)); me.dirty = true; await sync(); if (asking) return; const u = auth.currentUser;
+      if (me.dirty || me.last !== K.pack(S.d) || !u || await codeOf(db, u) !== me.code) throw Error('unsaved');
+      S.onwrite = null; clearTimeout(timer); await signOut(auth); localStorage.removeItem(KEY); localStorage.setItem('md-save-1', JSON.stringify({ at: Date.now(), mute: S.d.mute, nodot: S.d.nodot })); location.reload();
+    } catch { sure = false; gate(); K.codeSay('進度還沒存到雲端，先不登出。請檢查網路後再試'); } finally { logging = false; }
+  }
+  new MutationObserver(() => { if ($('codeM').textContent) $('codeM').scrollIntoView({ block: 'nearest' }); }).observe($('codeM'), { childList: true }); // 小螢幕時訊息在紙的最下面，捲過去才看得到
+  $('code').querySelector('h2').textContent = '存檔';
+  $('codeOut').insertAdjacentHTML('beforebegin', `<div class="cbox" id="gBox"><p id="gP"></p><button id="gIn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.6c0-1.6-.2-3.1-.4-4.600H24v9h12.900c-.6 3-2.200 5.500-4.800 7.200l7.7 6C44.400 38 47 31.800 47 24.6z"/><path fill="#FBBC05" d="M10.500 28.600a14.500 14.500 0 0 1 0-9.200l-8-6.200a24 24 0 0 0 0 21.600z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.7-6c-2.200 1.500-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-8 6.200C6.500 42.600 14.600 48 24 48z"/></svg>使用 Google 登入</button><button id="gOut"></button><a id="gOpen" href="?openExternalBrowser=1">用瀏覽器打開</a></div>`);
+  function gate() {
+    $('gP').textContent = me.g ? `已登入 ${me.g}，進度會自動存到帳號裡。` : INAPP ? '這裡不能用 Google 登入。請先複製存檔碼，再改用 Safari 或 Chrome 打開遊戲。' : '不想記存檔碼，登入就好，換手機也能接著玩。遊戲管理者看得到你的 Email，排行榜只顯示暱稱。';
+    $('gIn').hidden = !!me.g || INAPP; $('gOut').hidden = !me.g; $('gOut').textContent = sure ? '確定登出' : '登出'; $('gOpen').hidden = !!me.g || !LINE;
+    $('codeOut').querySelector('p').textContent = me.g ? '不用 Google 時，也可以用這組存檔碼恢復。' : '記住這組碼就好，進度會自動存到雲端。換手機時輸入它就能恢復。第一次存檔請務必點擊複製記好存檔碼。';
+  }
+  $('gIn').addEventListener('click', google); $('gOut').addEventListener('click', leave); $('codeX').addEventListener('click', () => { if (pend) asking = pend = false; });
+  const seeAsk = () => { $('gBox').hidden = !$('codeAsk').hidden; }; new MutationObserver(seeAsk).observe($('codeAsk'), { attributes: true, attributeFilter: ['hidden'] });
+
   /* ---------- 存檔畫面：改成短碼 ---------- */
-  const put = () => { $('codeT').value = me.code ? nice(me.code) : '連線中…'; $('codeCopy').disabled = !me.code; };
-  $('codeOut').querySelector('p').textContent = '記住這組碼就好，進度會自動存到雲端。換手機時輸入它就能恢復。第一次存檔請務必點擊複製記好存檔碼。'; $('codeIn').querySelector('p').textContent = '輸入存檔碼來恢復'; $('codeP').placeholder = '例如 ABCD-2345'; $('codeP').rows = $('codeT').rows = 2; $('code').classList.add('web');
+  const put = () => { gate(); $('codeT').rows = 1; $('codeT').value = me.code ? nice(me.code) : '連線中…'; $('codeCopy').disabled = !me.code; };
+  $('codeIn').querySelector('p').textContent = '輸入存檔碼來恢復'; $('codeP').placeholder = '例如 ABCD-2345'; $('codeP').rows = $('codeT').rows = 1; $('code').classList.add('web');
   window.MDOnline = {
-    code() { put(); account().then(() => { put(); if (me.dirty) soon(0); }).catch(() => { $('codeT').value = K.pack(S.d); $('codeCopy').disabled = false; K.codeSay('連不上雲端，先給你離線用的長碼'); }); },
+    code() { sure = false; put(); ready(); account().then(() => { put(); if (me.dirty) soon(0); }).catch(() => { $('codeT').value = K.pack(S.d); $('codeT').rows = 3; $('codeCopy').disabled = false; K.codeSay('連不上雲端，先給你離線用的長碼'); }); },
     async check(text) { // 回傳 true 代表已處理；長碼交給原本的流程
       const code = text.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length !== 8) return false; K.codeSay('找存檔中…', true);
       try {
         const u = await login(), snap = await wait(getDoc(doc(db, 'saves', code))), c = snap.exists() ? snap.data() : null, d = c && K.unpack(c.data); if (!d) { K.codeSay('找不到這組存檔碼，目前進度沒有改變'); return true; }
         if (code === me.code && c.data === K.pack(S.d)) { K.codeSay('這就是你現在的進度', true); return true; }
         const s = await wait(getDoc(doc(db, 'scores', c.pid)));
-        if (code === me.code) best(d, S.d); K.codeAsk(d, { before() { me = { code, pid: c.pid, rev: c.rev, last: c.data, name: s.data()?.name, look: s.data()?.look, link: true }; keep(); link(u, code).then(() => { delete me.link; keep(); }).catch(() => {}); } });
+        if (code === me.code) best(d, S.d); K.codeAsk(d, { before() { me = { code, pid: c.pid, rev: c.rev, last: c.data, name: s.data()?.name, look: s.data()?.look, link: true, uid: me.uid, g: me.g }; keep(); link(u, code).then(() => { delete me.link; keep(); }).catch(() => {}); } });
       } catch { K.codeSay('連不上雲端，請檢查網路後再試'); } return true;
     }
   };
@@ -100,6 +156,6 @@ if (window.MD_FIREBASE && K && S) {
     try { const u = await account(); if (me.link) { await link(u, me.code); delete me.link; } me.name = name; await score(); edit = false; $('rankN').blur(); say(''); keep(); rank(); } catch (x) { if (was) me.name = was; else delete me.name; keep(); say(denied(x) ? '剛剛才上傳過，等幾秒再試' : '連不上網路，請稍後再試'); } finally { b.disabled = false; busy = false; }
   });
 
-  if (me.code) { (async () => { try { const u = await login(); if (me.link) { await link(u, me.code); delete me.link; keep(); } } catch {} sync(); })(); }
+  if (me.code) sync();
   addEventListener('online', () => soon(500)); document.addEventListener('visibilitychange', () => { if (!document.hidden) soon(500); });
 }
