@@ -82,7 +82,7 @@ const HEAVEN = 29; // 彩蛋：沒落地連拍這麼多下（強壯翅膀滿級�
 function start() {
   gobLook(); holy = false;
   Composite.clear(engine.world, false); Composite.add(engine.world, ground); wakeQ = []; boomQ = [];
-  G = { sky: skyNow(), x: -40, y: -38, vy: 0, v: 340, air: false, held: 0, stam: 1, rage: 0, fire: 0, fireMax: 1, rocket: 0, magnet: 0, shield: 0, gem: 0, grace: 0, hp: 2 + lv('hp'), beat: 0, jaw: 1, flap: 0, fold: 0, ph: 0, vh: [], dead: 0, rot: 0, shake: 0, red: 0, white: 0, freeze: 0, rise: 0, ouch: 0, dash: 0, offer: OFFER, armed: false, roar: 0, wave: null, pts: 0, mult: 1, ring: 0, t: 0, coins: 0, gobs: 0, smash: 0, fires: 0, booms: 0, lives: 3,
+  G = { sky: skyNow(), x: -40, y: -38, vy: 0, v: 340, air: false, held: 0, stam: 1, rage: 0, fire: 0, fireMax: 1, rocket: 0, magnet: 0, shield: 0, gem: 0, grace: 0, hp: 3 + lv('hp'), beat: 0, jaw: 1, flap: 0, fold: 0, ph: 0, vh: [], dead: 0, rot: 0, shake: 0, red: 0, white: 0, freeze: 0, rise: 0, ouch: 0, dash: 0, offer: OFFER, armed: false, roar: 0, wave: null, pts: 0, mult: 1, ring: 0, t: 0, coins: 0, gobs: 0, smash: 0, fires: 0, booms: 0, lives: 3,
     next: 900, nextEgg: rnd(8, 12), blocks: [], gob: [], hang: [], coinsA: [], eggs: [], balls: [], parts: [], pops: [], warned: 0, tk: null, tix: 0, hurts: 0, news: [], from: 0, safe: 0, flaps: 0, gate: 0, bright: 0, prep: null };
   for (let i = 0; i < 5; i++) addGob(230 + i * 70, { pack: i % 2 === 0 });
   hudSeen = {}; hold = false; mode = 'run'; show('hud'); Snd.init(); Snd.music = 'run'; Snd.play('roar'); $('hint').classList.add('on'); offer();
@@ -206,7 +206,7 @@ function boom(x, y) {
 function danger(x, y) { // 碰到炸藥桶
   boom(x, y); if (G.rocket > 0 || G.grace > 0 || G.shield > 0 || G.dead) return;
   G.mult = 1; G.ring = 0; G.red = 1; G.hp--; G.hurts++; unscathed(); G.from = G.x; G.ouch = 1.3;
-  if (G.hp >= 0) { G.grace = 1.6; G.vy = -330; G.air = true; G.v *= .6; if (G.hp === 0) tip('沒有心了，再中一次就倒下', 1.8); return; }
+  if (G.hp > 0) { G.grace = 1.6; G.vy = -330; G.air = true; G.v *= .6; if (G.hp === 1) tip('剩最後一顆心', 1.8); return; }
   G.dead = .001; G.vy = -420; hold = false; G.fire = 0; Snd.music = false;
 }
 
@@ -306,7 +306,7 @@ function step(dt) {
   }
   for (const q of d.gob) {
     if (q.st === 'fly') { q.x += q.vx * dt; q.vy += 1000 * dt; q.y += q.vy * dt; q.rot += q.spin * dt; continue; } // 被踩扁的會掉出畫面前方
-    if (q.st === 'run') q.x += q.vx * dt; else if (q.st === 'fall') { q.x += 40 * dt; q.vy += 1000 * dt; q.y += q.vy * dt; if (q.y >= 0) { q.y = 0; q.st = 'run'; } }
+    if (q.st === 'run') q.x -= q.vx * dt; /* 臉朝龍，往龍的方向跑 */ else if (q.st === 'fall') { q.x += 40 * dt; q.vy += 1000 * dt; q.y += q.vy * dt; if (q.y >= 0) { q.y = 0; q.st = 'run'; } }
     if (q.big) { if (touch(q.x + 6, q.y - 40, 16)) { squash(q); danger(q.x + 10, q.y - 45); } } else if (touch(q.x, q.y - 14, 12)) squash(q);
   }
   for (const b of d.hang) { if (b.gone) continue; if (b.fall) { b.vy += 900 * dt; b.y += b.vy * dt; if (b.y > -16) { b.gone = true; boom(b.x, b.y); continue; } } if (touch(b.x, b.y, 10)) { b.gone = true; danger(b.x, b.y); } else if (!b.fall && (touch(b.x, b.y - 72, 20) || (b.quake > 0 && (b.quake -= dt) <= 0))) { b.fall = 1; b.vy = 0; Snd.play('gob'); for (let i = 0; i < 7; i++) P({ k: 'shard', x: b.x, y: b.y - 72, vx: d.v * .5 + rnd(-150, 200), vy: rnd(-200, 100), g: 600, w: rnd(-9, 9), life: .6, c: '#3fae3a', e: '#0c4f16', sw: 10, sh: 12, j: .5 }); } }
@@ -384,7 +384,7 @@ function hud() {
   $('fly').style.transform = `scaleX(${G.stam})`; $('fire').style.transform = `scaleX(${G.rage / 100})`; $('fireI').style.left = G.rage + '%';
   once('f', G.fire > 0, v => $('fireBar').classList.toggle('on', v)); once('c', G.coins, v => $('hudC').textContent = num(v)); once('s', Math.floor(G.x / M) * 1 + G.pts, v => $('hudS').textContent = num(Math.max(0, v)));
   once('m', G.mult, v => $('multN').textContent = v + 'x'); once('r', Math.round((G.mult >= 3 ? 1 : G.ring) * 40), v => $('mult').style.setProperty('--p', v * 9 + 'deg'));
-  once('h', G.hp, v => { $('hearts').innerHTML = '<svg viewBox="0 0 24 22"><path d="M12 20C-6 9 5-3 12 5c7-8 18 4 0 15z"/></svg>'.repeat(Math.max(0, v)); $('hearts').setAttribute('aria-label', '剩 ' + Math.max(0, v) + ' 顆心'); });
+  once('h', `${G.hp}/${3 + lv('hp')}`, v => { const [n, all] = v.split('/').map(Number); $('hearts').innerHTML = Array.from({ length: all }, (_, i) => `<svg viewBox="0 0 24 22"${i < n ? '' : ' class="off"'}><path d="M12 20C-6 9 5-3 12 5c7-8 18 4 0 15z"/></svg>`).join(''); $('hearts').setAttribute('aria-label', `剩 ${n} 顆心，共 ${all} 顆`); });
 }
 
 /* ---------- 畫面切換 ---------- */
@@ -435,7 +435,7 @@ function down() { // 倒下：還有藥水就能復活
   if (G.lives < 1) return finish(); mode = 'revive'; const n = pots(); $('revN').textContent = `這趟還能復活 ${G.lives} 次`; $('revS').textContent = n ? `你有 ${n} 瓶復活藥水` : `沒有藥水了，可以花 ${POT} 金幣`; const can = n || Save.d.coins >= POT; $('revBtn').disabled = !can; $('revBtn').textContent = n ? '復活' : can ? `花 ${POT} 金幣復活` : '金幣不夠'; const c = $('potC').getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 140, 100); c.translate(70, 46); potion(c); show('revive');
 }
 const unscathed = () => G.safe = Math.max(G.safe, (G.x - G.from) / M); // 這一局連續沒扣血的最遠一段（公尺）
-function revive() { const n = pots(); if (n) Save.d.pot = n - 1; else if (Save.d.coins >= POT) Save.d.coins -= POT; else return; Save.write(); Object.assign(G, { from: G.x, dead: 0, rot: 0, lives: G.lives - 1, hp: 2 + lv('hp'), grace: 2.5, stam: 1, y: -26, vy: 0, air: true, v: 0, red: 0, rise: RISE, shake: 0, wave: null, roar: 0 }); hold = false; for (const b of G.hang) if (b.x < G.x + 260) b.gone = true; for (const q of G.gob) if (q.big && q.x < G.x + 260) q.gone = true; G.ouch = 0; mode = 'run'; if (!G.lives && !Save.d.revs) { Save.d.revs = 1; Save.write(); } Snd.play('revive'); show('hud'); }
+function revive() { const n = pots(); if (n) Save.d.pot = n - 1; else if (Save.d.coins >= POT) Save.d.coins -= POT; else return; Save.write(); Object.assign(G, { from: G.x, dead: 0, rot: 0, lives: G.lives - 1, hp: 3 + lv('hp'), grace: 2.5, stam: 1, y: -26, vy: 0, air: true, v: 0, red: 0, rise: RISE, shake: 0, wave: null, roar: 0 }); hold = false; for (const b of G.hang) if (b.x < G.x + 260) b.gone = true; for (const q of G.gob) if (q.big && q.x < G.x + 260) q.gone = true; G.ouch = 0; mode = 'run'; if (!G.lives && !Save.d.revs) { Save.d.revs = 1; Save.write(); } Snd.play('revive'); show('hud'); }
 function finish() {
   feats(true); bellOff();
   const m = Math.max(0, Math.floor(G.x / M)), sc = m + G.pts, d = Save.d, rec = sc > (d.hs || 0); mode = 'over'; tut = false; Snd.music = false;
@@ -630,7 +630,7 @@ function warm() {
     for (let n = 0; n < 9; n++) jobs.push(() => { coinSprite(false, n); coinSprite(Save.d.wear.loot, n); }); jobs.push(...gobJobs(), ...auraJobs(Save.d.wear.aura)); }
   Snd.render(); const t = performance.now(); while (jobs.length && performance.now() - t < 7) jobs.shift()(); if (jobs.length) setTimeout(warm, 16);
 }
-function gobJobs() { const c = document.createElement('canvas').getContext('2d'), out = []; for (const o of [{}, { pack: true }, { spear: true }, { big: true }]) for (const burnt of [false, true]) { out.push(() => gobFast(c, { ...o, burnt, x: 0, y: 0, s: 0, st: 'fly' }, 0)); if (!burnt) for (let q = -2; q <= 2; q++) out.push(() => gobFast(c, { ...o, x: 0, y: 0, st: 'run', s: Math.asin(q / 2) }, 0)); } return out; }
+function gobJobs() { const c = document.createElement('canvas').getContext('2d'), out = []; for (const o of [{}, { pack: true }, { spear: true }, { big: true }]) for (const burnt of [false, true]) { out.push(() => gobFast(c, { ...o, burnt, x: 0, y: 0, s: 0, st: 'fly' }, 0)); if (!burnt) for (let q = 0; q < 8; q++) out.push(() => gobFast(c, { ...o, x: 0, y: 0, st: 'stand', s: q * TAU / 8 }, 0)); } return out; }
 Save.onload = () => { gobLook(); if (mode === 'home') { if (!$('shop').hidden) shop(); home(); } };
 window.MDKit = { face, myFace, pack, unpack, codeAsk, codeSay, codeOpen, show, home, num, SCR, get mode() { return mode; } }; // 給獨立網站版的 online.js 用
 window.__md = { get G() { return G; }, get mode() { return mode; }, press, release() { hold = false; }, start, step, fx, hatch, draw, revive, finish, danger, PLANS };

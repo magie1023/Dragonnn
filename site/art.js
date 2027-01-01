@@ -454,18 +454,19 @@ const GHAT = { // 專屬頭飾，原點在頭頂中央；其餘沿用龍的帽�
 };
 const gwear = () => (typeof Save === 'undefined' ? {} : Save.d.wear);
 function goblin(c, o, t, W = o.burnt ? {} : gwear()) { // 原點在腳底
-  const run = o.run ?? Math.sin(t * 14 + o.s), GS = GSKIN[W.gskin] || GSKIN.green, F = GFIT[W.gfit], sk = o.burnt ? '#1c1412' : GS[0], dk = o.burnt ? '#1c1412' : F ? F.leg : GS[1], hat = o.burnt ? '#120c0a' : o.pack ? '#d0801f' : '#b5371c', cl = o.burnt ? '#120c0a' : F ? F.c : o.big ? '#1f7a2c' : '#6b4a2a';
+  const ph = o.ph ?? t * 12 + o.s, run = o.run ?? Math.cos(ph), lift = o.run == null ? Math.sin(ph) * 4.5 : 0, GS = GSKIN[W.gskin] || GSKIN.green, F = GFIT[W.gfit], sk = o.burnt ? '#1c1412' : GS[0], dk = o.burnt ? '#1c1412' : F ? F.leg : GS[1], hat = o.burnt ? '#120c0a' : o.pack ? '#d0801f' : '#b5371c', cl = o.burnt ? '#120c0a' : F ? F.c : o.big ? '#1f7a2c' : '#6b4a2a';
   c.save(); c.translate(o.x, o.y); if (o.rot) { c.translate(0, -16); c.rotate(o.rot); c.translate(0, 16); } const s = o.big ? 1.75 : .86; c.scale(s, s);
   if (o.big) { barrel(c, 17, -36, t, .25, .8); c.strokeStyle = '#d8b27a'; c.lineWidth = 2; c.beginPath(); c.moveTo(4, -44); c.lineTo(30, -28); c.moveTo(6, -26); c.lineTo(30, -44); c.stroke(); }
   if (F?.cape) { const w = run * 2; shapeC(c, F.cape, c => { c.moveTo(0, -26); c.lineTo(8, -25); c.quadraticCurveTo(20, -16, 25 + w, -7 - w); c.quadraticCurveTo(15, -4, 5, -6); c.closePath(); }, INK, 1.4); }
-  c.lineCap = 'round'; for (const q of [run, -run]) { c.strokeStyle = INK; c.lineWidth = 7; c.beginPath(); c.moveTo(0, -11); c.lineTo(q * 7, -3); c.stroke(); c.strokeStyle = o.big ? cl : dk; c.lineWidth = 4.5; c.stroke(); shapeC(c, o.burnt ? INK : '#8a5a2b', ell(q * 7 - 2, -2, 5, 3), INK, 1); }
+  c.lineCap = 'round'; for (const [q, u] of [[run, Math.max(0, lift)], [-run, Math.max(0, -lift)]]) { // 臉朝左：往左跨的腳抬起來，踩地的腳往右推
+    c.strokeStyle = INK; c.lineWidth = 7; c.beginPath(); c.moveTo(0, -11); c.lineTo(q * 7, -3 - u); c.stroke(); c.strokeStyle = o.big ? cl : dk; c.lineWidth = 4.5; c.stroke(); shapeC(c, o.burnt ? INK : '#8a5a2b', ell(q * 7 - 2, -2 - u, 5, 3), INK, 1); }
   if (o.pack) shapeC(c, o.burnt ? INK : '#2f6fc4', c => c.roundRect(3, -26, 14, 17, 6), INK, 1.5);
   shapeC(c, cl, c => c.roundRect(-7, -25, 15, 17, 5), INK, 1.5); if (F) { c.save(); c.beginPath(); c.roundRect(-6.3, -24.3, 13.6, 15.6, 4.4); c.clip(); F.d(c); c.restore(); } else if (o.big) { c.fillStyle = '#e8dcc0'; c.fillRect(-7, -14, 15, 3); }
   c.strokeStyle = INK; c.lineWidth = 5.5; const up = o.st === 'fly' || o.st === 'fall'; c.beginPath(); c.moveTo(-3, -20); c.lineTo(-12, up ? -32 : -14 + run * 4); c.stroke(); c.strokeStyle = sk; c.lineWidth = 3.2; c.stroke();
   if (o.spear) (GARM[W.garm] || GARM.spear)(c);
   shapeC(c, sk, poly(5, -34, 22, -40, 8, -28), INK, 1.5); shapeC(c, sk, c => { c.moveTo(-9, -32); c.quadraticCurveTo(-18, -29, -17, -26); c.quadraticCurveTo(-10, -25, -8, -25); c.quadraticCurveTo(0, -18, 8, -26); c.quadraticCurveTo(12, -40, 0, -41); c.quadraticCurveTo(-8, -40, -9, -32); }, INK, 1.5);
   const H = GHAT[W.ghat] || HAT[W.ghat], cap = () => shapeC(c, hat, c => { c.moveTo(-12, -35); c.quadraticCurveTo(-6, -47, 6, -45); c.quadraticCurveTo(16, -46, 20, -38); c.quadraticCurveTo(12, -38, 10, -33); c.quadraticCurveTo(0, -38, -12, -35); }, INK, 1.5); if (!H && W.ghat !== 'bald') cap();
-  if (!o.burnt) { shapeC(c, '#fff', ell(-6, -31, 3.2, 3.4), INK, 1); shapeC(c, '#fff', ell(2, -31, 3.4, 3.6), INK, 1); c.fillStyle = INK; const e = up ? 0 : 1; c.beginPath(); c.arc(-6 + e, -31, 1.3, 0, TAU); c.arc(2 + e, -31, 1.3, 0, TAU); c.fill(); GEAR[W.gear]?.(c); }
+  if (!o.burnt) { shapeC(c, '#fff', ell(-6, -31, 3.2, 3.4), INK, 1); shapeC(c, '#fff', ell(2, -31, 3.4, 3.6), INK, 1); c.fillStyle = INK; const e = up ? 0 : -1; c.beginPath(); c.arc(-6 + e, -31, 1.3, 0, TAU); c.arc(2 + e, -31, 1.3, 0, TAU); c.fill(); GEAR[W.gear]?.(c); }
   if (H) c.drawImage(sprite('gh' + W.ghat, 58, 52, c => { c.translate(29, 41); c.rotate(.07); c.scale(-.56, .56); H(c, 0); }, 4), -29 + .8, -36 - 41 + .4, 58, 52); c.restore();
 }
 
@@ -476,8 +477,8 @@ function nimbus(c, z, burnt) {
   c.save(); c.scale(z, z); c.translate(1, y); c.rotate(-.08); for (const [k, w] of [['rgba(255,226,120,.45)', 8], ['#a86a08', 5], ['#ffd84a', 3.4], ['#fff6c8', 1.1]]) { c.strokeStyle = k; c.lineWidth = w; c.beginPath(); c.ellipse(0, 0, 13, 4.2, 0, 0, TAU); c.stroke(); } c.restore();
 }
 function gobFast(c, o, t) { // 場上的哥布林：每種造型每個跑步姿勢只畫一次，之後貼圖
-  const up = o.st === 'fly' || o.st === 'fall', q = up ? 0 : Math.round(Math.sin(t * 14 + o.s) * 2), z = o.big ? 1.75 : .86, kind = (o.big ? 'B' : o.pack ? 'P' : o.spear ? 'S' : 'N') + (up ? 'u' : q) + (o.burnt ? 'x' : gobKey) + (holy ? 'h' : '');
-  const im = sprite('gob' + kind, 92 * z, 94 * z, c => { c.translate(40 * z, 86 * z); goblin(c, { big: o.big, pack: o.pack, spear: o.spear, burnt: o.burnt, x: 0, y: 0, s: 0, run: q / 2, st: up ? 'fall' : 'run' }, .13); if (holy) nimbus(c, z, o.burnt); });
+  const up = o.st === 'fly' || o.st === 'fall', z = o.big ? 1.75 : .86, q = up ? 0 : (Math.round((o.st === 'run' ? -o.x * Math.PI / 14 / z : t * 10 + o.s) / TAU * 8) % 8 + 8) % 8, /* 步伐跟著走過的距離，腳才不會在地上滑 */ kind = (o.big ? 'B' : o.pack ? 'P' : o.spear ? 'S' : 'N') + (up ? 'u' : q) + (o.burnt ? 'x' : gobKey) + (holy ? 'h' : '');
+  const im = sprite('gob' + kind, 92 * z, 94 * z, c => { c.translate(40 * z, 86 * z); goblin(c, { big: o.big, pack: o.pack, spear: o.spear, burnt: o.burnt, x: 0, y: 0, s: 0, ...(up ? { run: 0 } : { ph: q * TAU / 8 }), st: up ? 'fall' : 'run' }, .13); if (holy) nimbus(c, z, o.burnt); });
   if (o.rot) { c.save(); c.translate(o.x, o.y - 16); c.rotate(o.rot); c.drawImage(im, -40 * z, -86 * z + 16, 92 * z, 94 * z); c.restore(); } else c.drawImage(im, o.x - 40 * z, o.y - 86 * z, 92 * z, 94 * z);
 }
 const shardSprite = (f, e, j) => sprite('sh' + f + e + j, 20, 20, c => { c.translate(10, 10); shapeC(c, f, poly(-8, -8 * (.4 + j * .3), 8 * (.3 + j * .25), -8, 8, 5.6, -4, 8), e, 1.6); });

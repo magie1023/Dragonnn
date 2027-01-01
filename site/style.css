@@ -23,7 +23,7 @@ h3{margin:4px 0 -3px;font-size:17px;font-weight:900}#buy{position:fixed;inset:0;
 #mult b{width:28px;height:28px;border-radius:50%;background:#120c10;display:grid;place-items:center;font-size:15px;-webkit-text-stroke:0}
 .low{position:absolute;left:10px;right:10px;top:calc(var(--gy) + 38px);height:44px;display:flex;align-items:center;gap:10px}
 #pauseBtn{pointer-events:auto;width:44px;min-height:44px;padding:0;border-radius:50%;display:grid;place-items:center;background:radial-gradient(#b9bcc2,#7e828a);border-color:#4a4c52;box-shadow:none;flex:none}
-#hearts{display:flex;gap:3px;flex:1}#hearts svg{width:24px;height:22px}#hearts path{fill:#f2281a;stroke:#5a0a06;stroke-width:2}
+#hearts{display:flex;gap:3px;flex:1}#hearts svg{width:24px;height:22px}#hearts path{fill:#f2281a;stroke:#5a0a06;stroke-width:2}#hearts .off path{fill:rgba(20,10,12,.45);stroke:#e9d6c4}
 #fireBar{width:min(38%,210px)}#fireBar i{background:linear-gradient(#5fd03a,#1f7a12)}#fireBar.on i{background:linear-gradient(#ff9a2a,#d8380f)}
 #fireBar em{display:none;position:absolute;top:-13px;width:24px;height:28px;margin-left:-12px;background:radial-gradient(ellipse at 50% 72%,#ffe04a 22%,#ff8a1a 45%,#e8480f 68%);border-radius:50% 50% 50% 50%/75% 75% 30% 30%}#fireBar.on em{display:block}
 #hint{position:absolute;left:0;right:0;top:calc(var(--sky) + 200px);margin:0;text-align:center;font-size:32px;font-weight:900;letter-spacing:.08em;color:#fff;text-shadow:0 2px 6px #0008;opacity:0;transition:opacity .4s}#hint.on{opacity:.6}
