@@ -213,7 +213,7 @@ function danger(x, y) { // 碰到炸藥桶
 /* ---------- 操作 ---------- */
 function press() { if (mode !== 'run' || G.dead || G.rise > 0) return; hold = true; G.held = 0; unhint(); flap(); }
 function flap() { // 點一下拍一次翅膀；按住會自動連拍
-  if (G.rocket > 0 || G.stam < .02) return; G.stam = Math.max(0, G.stam - 1 / (14 + lv('fly') * 3)); G.vy = G.air ? -390 : -430; G.air = true; G.beat = .3; G.flaps++; Snd.play('flap');
+  if (G.rocket > 0 || G.stam < .02) return; G.stam = Math.max(0, G.stam - 1 / (14 + lv('fly') * 3)); G.vy = G.air ? -390 : -430; G.air = true; G.beat = .3; G.sinceFlap = 0; G.flaps++; Snd.play('flap');
   for (let i = 0; i < 3; i++) star(G.x - 50, G.y + 10, G.v * .3);
 }
 function ignite() { G.fire = G.fireMax = 5.5 + lv('fire') * .8; G.fires++; devil(); }
@@ -249,7 +249,7 @@ const pace = m => 340 + (VW < 800 ? 200 : 300) * (1 - Math.exp(-((Math.max(0, m)
 const RISE = 1.9;
 function rising(d, dt) { // 復活：倒地發光 → 飄起來 → 展翅，再落地起跑
   const was = 1 - d.rise / RISE; d.rise -= dt; const u = 1 - Math.max(0, d.rise) / RISE, q = clamp((u - .2) / .55, 0, 1), e = q * q * (3 - 2 * q);
-  d.y = lerp(-26, -112, e) + Math.sin(u * 14) * 3 * e; d.flap = u < .72 ? -1.1 + Math.sin(u * 16) * .18 : lerp(-1.1, .95, Math.min(1, (u - .72) / .16)); d.fold = u < .72 ? .1 : -.3; d.jaw = u > .8 ? Math.min(1, d.jaw + dt * 7) : 0;
+  d.y = lerp(-26, -112, e) + Math.sin(u * 14) * 3 * e; d.flap = u < .72 ? .2 + Math.sin(u * 16) * .25 : lerp(.2, 1.05, Math.min(1, (u - .72) / .16)); d.fold = u < .72 ? .2 + Math.sin(u * 16 - .8) * .32 : d.flap; d.jaw = u > .8 ? Math.min(1, d.jaw + dt * 7) : 0;
   if (Math.random() < .5) P({ k: 'star', x: d.x + rnd(-95, 95), y: -rnd(0, 40), vx: rnd(-8, 8), vy: rnd(-150, -70), r: rnd(3, 8), life: rnd(.6, 1.1), w: rnd(-3, 3), g: 0 });
   if (was < .8 && u >= .8) { for (let i = 0; i < 18; i++) { const a = i * TAU / 18; P({ k: 'star', x: d.x, y: d.y, vx: Math.cos(a) * 260, vy: Math.sin(a) * 260, r: rnd(5, 10), life: .7, w: 2, g: 0 }); } }
   if (d.rise <= 0) { d.rise = 0; d.air = true; d.vy = 0; d.v = 260; d.beat = 0; Snd.music = 'run'; }
@@ -324,8 +324,8 @@ function step(dt) {
   const L = d.x - CX - 180, keep = o => !o.gone && o.x > L; d.blocks = d.blocks.filter(b => !b.gone); d.gob = d.gob.filter(q => keep(q) && q.y < 130); d.hang = d.hang.filter(keep); d.coinsA = d.coinsA.filter(keep); d.eggs = d.eggs.filter(o => !o.gone);
   const u0 = d.ph / TAU % 1; d.ph += dt * 14 * d.v / 340; const u1 = d.ph / TAU % 1, at = q => u0 <= u1 ? u0 < q && u1 >= q : u0 < q || u1 >= q;
   if (!d.air && !d.dead) for (const [q, x, n] of [[.66, 62, 4], [.14, -62, 7]]) if (at(q)) { Snd.play('step'); d.shake = Math.max(d.shake, 1.2); for (let i = 0; i < n; i++) P({ k: 'puff', x: d.x + x + rnd(-8, 8), y: -3, vx: rnd(-90, 60), vy: rnd(-95, -15), r: rnd(3, 8), life: rnd(.25, .5), g: 120, c: pick(d.sky === 'heaven' ? ['#ffffff', '#eef4ff', '#fff3cf'] : ['#e9dcb4', '#cdbb88', '#b9d86a']) }); } // 前腳抓地、後腳蹬地揚塵
-  const fast = (d.v - 360) / 260; if (!calm && !d.dead && Math.random() < fast * .5) P({ k: 'line', x: d.x + VW * .8, y: -rnd(20, CEIL - 60), vx: -500 - d.v * .5, r: rnd(50, 130), life: .55 });  d.vh.unshift(d.air ? d.vy : 0); d.vh.length = Math.min(d.vh.length, 26); d.fold += (clamp((d.beat > 0 ? -Math.sin(d.beat / .3 * TAU) * .75 : d.air ? -.12 : .12) , -.8, .8) - d.fold) * dt * 16;
-  d.jaw += ((d.fire > 0 || d.dead || d.roar > 0 ? 1 : d.ouch > 0 ? .5 : d.rocket > 0 ? .75 : .08) - d.jaw) * dt * 10; d.flap = d.beat > 0 ? Math.cos(d.beat / .3 * TAU) * .95 - .55 : d.air ? lerp(d.flap, -1.5, dt * 5) : lerp(d.flap, -.32 + runAt(d.ph)[8] * .13, dt * 14);
+  const fast = (d.v - 360) / 260; if (!calm && !d.dead && Math.random() < fast * .5) P({ k: 'line', x: d.x + VW * .8, y: -rnd(20, CEIL - 60), vx: -500 - d.v * .5, r: rnd(50, 130), life: .55 });  d.vh.unshift(d.air ? d.vy : 0); d.vh.length = Math.min(d.vh.length, 26); wingBeat(d, dt);
+  d.jaw += ((d.fire > 0 || d.dead || d.roar > 0 ? 1 : d.ouch > 0 ? .5 : d.rocket > 0 ? .75 : .08) - d.jaw) * dt * 10;
 }
 function fx(dt) {
   for (const p of G.parts) { p.t += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.w * dt; if (p.k === 'shard' && p.y > -5 && p.vy > 0) { p.y = -5; p.vy *= -.25; p.vx *= .5; p.w *= .4; } } G.parts = G.parts.filter(p => p.t < p.life);
@@ -534,16 +534,16 @@ function shop() {
     : SLOTS[tab] ? prev('pv') + (tab === 'foe' ? sw('gskin') : sw('skin') + sw('sec')) + wares(SLOTS[tab])
     : prev('pv') + sw('stone') + sw('bg') + [['地上擺飾', k => !WALL.has(k)], ['牆面與吊掛', k => WALL.has(k)]].map(([tt, f]) => `<h3>${tt}</h3><div class="grid">` + DEN.filter(q => f(q[0])).map(([k, n, c]) => card(n, '', d.den[k] ? (d.stow[k] ? '收起中' : '已擺放') : gold(c), 'den:' + k, d.den[k], d.den[k], 'den-' + k)).join('') + '</div>').join('');
   for (const q of $('items').querySelectorAll('[data-ic]')) { const c = q.getContext('2d'), [a, b, e] = q.dataset.ic.split('-'); c.translate(100, 64); c.scale(1.5, 1.5);
-    if (a === 'pot') { c.scale(.8, .8); potion(c); } if (a === 'up') { if (b === 'hp') { c.scale(2.2, 2.2); shapeC(c, '#ff3b2a', c => { c.moveTo(0, 12); c.bezierCurveTo(-24, -4, -8, -18, 0, -7); c.bezierCurveTo(8, -18, 24, -4, 0, 12); }, INK, 1.5); } else if (b === 'fly') { c.translate(23, 31); c.scale(.42, .42); wing(c, 0, 0, SKINS[d.wear.skin] || SKINS.red, SECS[d.wear.sec] || SECS.sand); } else if (b === 'rage') { c.translate(-14, 4); c.scale(1.2, 1.2); head(c, { look: d.wear, jaw: 1, rage: 1 }); } else icon(c, b, 0); }
+    if (a === 'pot') { c.scale(.8, .8); potion(c); } if (a === 'up') { if (b === 'hp') { c.scale(2.2, 2.2); shapeC(c, '#ff3b2a', c => { c.moveTo(0, 12); c.bezierCurveTo(-24, -4, -8, -18, 0, -7); c.bezierCurveTo(8, -18, 24, -4, 0, 12); }, INK, 1.5); } else if (b === 'fly') { c.translate(23, 31); c.scale(.42, .42); wing(c, 1, 1, SKINS[d.wear.skin] || SKINS.red, SECS[d.wear.sec] || SECS.sand); } else if (b === 'rage') { c.translate(-14, 4); c.scale(1.2, 1.2); head(c, { look: d.wear, jaw: 1, rage: 1 }); } else icon(c, b, 0); }
     if (a === 'look' && isFoe(b)) { const face = b === 'ghat' || b === 'gear'; c.translate(b === 'garm' ? 14 : 2, face ? 62 : 38); c.scale(face ? 1.75 : 1.5, face ? 1.75 : 1.5); goblin(c, { x: 0, y: 0, s: .7, spear: b === 'garm' }, 0, { ...d.wear, [b]: e }); }
     else if (a === 'look' && b === 'jet') { c.translate(e === 'angel' || e === 'phoenix' ? 8 : e === 'cloud' ? 0 : 6, e === 'angel' || e === 'phoenix' ? 25 : e === 'cloud' ? -56 : 2); if (e === 'angel' || e === 'phoenix') c.scale(.84, .84); c.scale(.92, .92); if (e === 'cape') { c.translate(18, 9); c.scale(.72, .72); } jet(c, e, .13); }
     else if (a === 'look' && b === 'blaze') { if (e === 'rainbow') for (const i of [0, 1, 2]) flame(c, (i - 1) * 20, 16 - (i === 1) * 2, i === 1 ? 19 : 13, .3, [hue(i * 120 + 5), 0, hue(i * 120 + 50, 80)]); else for (const [x, z] of [[-19, 12], [18, 13], [0, 20]]) flame(c, x, 16, z, .3 + x, blaze(e)); }
-    else if (a === 'look' && b === 'aura') { c.translate(4, 12); c.scale(.62, .62); aura(c, e, SHOW, 0); dragon(c, { t: .1, ph: 0, look: d.wear, flap: -1.5, jaw: .1 }); aura(c, e, SHOW, 1); }
+    else if (a === 'look' && b === 'aura') { c.translate(4, 12); c.scale(.62, .62); aura(c, e, SHOW, 0); dragon(c, { t: .1, ph: 0, look: d.wear, flap: .36, fold: .42, jaw: .1 }); aura(c, e, SHOW, 1); }
     else if (a === 'look' && b === 'loot') loot(c, e);
     else if (a === 'look' && b === 'bolt') { c.scale(.5, .5); c.translate(-8, 6); shield(c, .03, e); shield(c, .45, e); c.translate(8, -8); shapeC(c, e === 'rainbow' ? '#fff' : BOLT[e][0], poly(8, -34, -18, 6, -2, 6, -8, 34, 20, -8, 3, -8), INK, 2.5); }
     else if (a === 'look') { const o = { t: 0, look: { ...d.wear, [b]: e } }; if (b === 'horn' || b === 'hat') { c.translate(-10, 20); c.scale(.98, .98); if (b === 'horn') o.look.hat = 'none'; head(c, o); } else if (b === 'tail') { c.translate(14, 7); c.scale(.84, .84); const k = SKINS[d.wear.skin] || SKINS.red; hide(c, [[-14, 0, 3], [0, 5, 5], [16, 6, 8], [34, 2, 11], [52, -4, 14]], k, SECS[d.wear.sec] || SECS.sand, 4); tailTip(c, o, -16, -1, .3); } else { const k = SKINS[d.wear.skin] || SKINS.red; c.scale(2.05, 2.05); c.translate(-7, 7); limb(c, [-6, -26], [-1, -6], 7, 5, k[1], k[2]); paw(c, 0, 2, 0, k, CLAWS[e], 1.1); } }
     if (a === 'den') { c.translate(0, WALL.has(b) ? 0 : 30); c.scale(.8, .8); if (b === 'rug') { c.translate(0, -24); rug(c, -62, 50, -14, 14, 12); } else deco(c, b, .3); } }
-  const pv = $('pv'); if (pv) { const c = pv.getContext('2d'); if (tab === 'foe') troop(c, 640, 260, d.wear); else if (tab === 'look') { c.fillStyle = '#93a8a4'; c.fillRect(0, 0, 640, 260); c.fillStyle = '#b4c4c0'; c.fillRect(0, 200, 640, 60); c.translate(320, 158); c.scale(1.65, 1.65); aura(c, d.wear.aura, SHOW, 0); dragon(c, { t: .1, ph: 0, look: d.wear, flap: -1.5, jaw: .1 }); aura(c, d.wear.aura, SHOW, 1); } else { c.save(); c.scale(.8, .8); c.translate(0, -50); cave(c, 800, 420, 1, d); c.restore(); } }
+  const pv = $('pv'); if (pv) { const c = pv.getContext('2d'); if (tab === 'foe') troop(c, 640, 260, d.wear); else if (tab === 'look') { c.fillStyle = '#93a8a4'; c.fillRect(0, 0, 640, 260); c.fillStyle = '#b4c4c0'; c.fillRect(0, 200, 640, 60); c.translate(320, 158); c.scale(1.65, 1.65); aura(c, d.wear.aura, SHOW, 0); dragon(c, { t: .1, ph: 0, look: d.wear, flap: .36, fold: .42, jaw: .1 }); aura(c, d.wear.aura, SHOW, 1); } else { c.save(); c.scale(.8, .8); c.translate(0, -50); cave(c, 800, 420, 1, d); c.restore(); } }
 }
 // 先看清楚再買：要花錢的項目一律跳出確認視窗
 function deal(act) {
@@ -569,7 +569,7 @@ function ask(act, src) {
   if (scene) { const v = { ...d, den: { ...d.den, ...(x.den && { [x.den]: 1 }) }, wear: { ...d.wear, ...(x.wear && { [x.wear[0]]: x.wear[1] }) } }; c.scale(.72, .72); c.translate(0, -30); cave(c, 778, 400, 1, v); }
   else if (x.wear && isFoe(x.wear[0])) troop(c, 560, 260, { ...d.wear, [x.wear[0]]: x.wear[1] });
   else if (x.wear && isPow(x.wear[0])) { c.fillStyle = '#5c7484'; c.fillRect(0, 0, 560, 260); const fl = ['angel', 'phoenix'].includes(x.wear[1]); c.translate(275, fl ? 185 : x.wear[1] === 'cape' ? 172 : 150); c.scale(fl ? 1.25 : 1.45, fl ? 1.25 : 1.45); showoff(c, x.wear[0], { ...d.wear, [x.wear[0]]: x.wear[1] }); }
-  else if (x.wear) { c.fillStyle = '#93a8a4'; c.fillRect(0, 0, 560, 260); c.fillStyle = '#b4c4c0'; c.fillRect(0, 210, 560, 50); c.translate(275, 162); c.scale(1.5, 1.5); const w = { ...d.wear, [x.wear[0]]: x.wear[1] }; aura(c, w.aura, SHOW, 0); dragon(c, { t: .1, ph: 0, look: w, flap: -1.5, jaw: .1 }); aura(c, w.aura, SHOW, 1); }
+  else if (x.wear) { c.fillStyle = '#93a8a4'; c.fillRect(0, 0, 560, 260); c.fillStyle = '#b4c4c0'; c.fillRect(0, 210, 560, 50); c.translate(275, 162); c.scale(1.5, 1.5); const w = { ...d.wear, [x.wear[0]]: x.wear[1] }; aura(c, w.aura, SHOW, 0); dragon(c, { t: .1, ph: 0, look: w, flap: .36, fold: .42, jaw: .1 }); aura(c, w.aura, SHOW, 1); }
   else if (src) c.drawImage(src, 80, 10, 400, 240);
   $('buy').hidden = false; $('buyNo').focus({ preventScroll: true });
 }
