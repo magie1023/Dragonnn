@@ -389,19 +389,34 @@ function hud() {
 }
 
 /* ---------- 畫面切換 ---------- */
-let back = 'home'; const SCR = ['home', 'shop', 'over', 'paused', 'revive', 'edit', 'code', 'opt'];
-function show(id) { for (const k of SCR) $(k).hidden = k !== id; $('hud').hidden = !['hud', 'paused', 'revive'].includes(id); if (id === 'home') home(); if (id === 'shop') shop(); if (id === 'code') codeOpen(); if (id === 'opt') opt(); }
+let back = 'home'; const SCR = ['home', 'shop', 'over', 'paused', 'revive', 'edit', 'code', 'opt', 'mail'];
+function show(id) { for (const k of SCR) $(k).hidden = k !== id; $('hud').hidden = !['hud', 'paused', 'revive'].includes(id); if (id === 'home') home(); if (id === 'shop') shop(); if (id === 'code') codeOpen(); if (id === 'opt') opt(); if (id === 'mail') mail(); }
 function tasks() { const ms = today(); $('missions').innerHTML = '<li><b>任務<small>每日 12:00/00:00 更新</small></b><span>每項 ' + PAY + ' 金幣</span></li>' + ms.map(([k, n, max]) => { const v = Math.min(max, Math.floor(+Save.d.prog[k] || 0)); return `<li class="${v >= max ? 'fin' : ''}"><span>${n}</span><span>${v >= max ? '完成' : v + '/' + max}</span></li>`; }).join(''); }
 setInterval(() => { if (mode === 'home' && Save.d.day !== shift()) tasks(); }, 20000); // 停在主頁面時，時間到了也會換
 function home() {
   mode = 'home'; Snd.music = 'home'; tasks();
   $('shopBtn').classList.toggle('dot', dotted()); // 抽獎券夠抽一次時，商店亮紅點
+  const n = MAIL.filter((_, i) => !has('seen', i)).length; $('mailBtn').classList.toggle('dot', n > 0); $('mailBtn').setAttribute('aria-label', n ? `公告，${n} 封未讀` : '公告');
 }
+/* ---------- 公告 ----------
+   新的公告加在 MAIL 最後面，畫面上會排在最上面。只能往後加，不能插隊或刪除（已發的文字可以改），最多 29 封，再多要另開存檔欄位。
+   n 標題、day 日期、t 內文（可省略）、pot 附贈的復活藥水（可省略）。存檔的 seen 記讀過哪些、mail 記領過哪些，一個位元一封 */
+const MAIL = [
+  { n: '感謝遊玩：）', day: '2027/1/1', pot: 10 }];
+const has = (k, i) => Math.floor((Save.d[k] || 0) / 2 ** i) % 2 === 1, mark = (k, i) => { if (!has(k, i)) Save.d[k] = (Save.d[k] || 0) + 2 ** i; };
+let letter = -1; // 打開的是哪一封
+function read(i) { letter = i; if (i >= 0 && !has('seen', i)) { mark('seen', i); Save.write(); } mail(); }
+function mail() {
+  $('mailL').innerHTML = MAIL.map((m, i) => { const on = i === letter, got = has('mail', i); return `<article class="${on ? 'on' : ''}"><button class="mh${has('seen', i) ? '' : ' dot'}" data-i="${i}" aria-expanded="${on}"><b>${m.n}</b><small>${m.day}</small></button>` + (on ? `<div class="mb">${m.t ? `<p>${m.t}</p>` : ''}${m.pot ? `<div class="gift"><canvas width="168" height="120"></canvas><span>復活藥水 <b>×${m.pot}</b></span><button class="ok" data-get="${i}"${got ? ' disabled' : ''}>${got ? '已領取' : '領取'}</button></div>` : ''}</div>` : '') + '</article>'; }).reverse().join('');
+  const c = $('mailL').querySelector('canvas')?.getContext('2d'); if (c) { c.translate(84, 56); c.scale(1.5, 1.5); potion(c); }
+}
+function claim(i) { const m = MAIL[i]; if (!m?.pot || has('mail', i)) return; mark('mail', i); Save.d.pot = pots() + m.pot; Save.write(); Snd.play('win'); mail(); }
 /* ---------- 選項：聲音與成就 ---------- */
 let page = 'set';
 // 「更新」欄的內容，新的寫在最上面，版本號接著往上加。只寫「新增」的內容，調整和修改不寫。彩蛋、隱藏成就和成就送的外觀不要寫進來
 const GIFTON = false; // 兌換碼暫時收起來（Han，2026-12-30）；改成 true 就會重新出現在設置，兌換紀錄都還在
 const NEWS = [
+  ['v0.25', '新增「公告」'],
   ['v0.24', '新增 Google 登入'],
   ['v0.23', '新增「毫髮無傷」成就'],
   ['v0.22', '新增帽子「浴帽」「小黃鴨」和龍角「刺角」'],
@@ -450,7 +465,7 @@ function finish() {
    格式：MD + 英文數字。內容是整份進度壓成的位元組，最後 3 個是檢查碼。物品用 BOOK 裡的順序編號，所以 BOOK 只能在最後面加新物品，不能插隊、改名或刪除，否則舊的存檔碼會對不上。商店加了新物品也要加進 BOOK（寫成新的一段，例如 " horn:new1,new2"）。
    讀回來時只收認得的物品，數字限制範圍，貼到壞掉或亂改的代碼也不會弄壞遊戲 */
 const BOOK = 'horn:bone,gold,bull,ram,flame,antler,unicorn,demon hat:none,party,chef,cowboy,santa,pirate,tophat,viking,afro,wizard,crown tail:spade,mace,flame,ribbon,bow,heart,bell,balloon,fox,fin,lamp,scorpion,star,gem,peacock claw:bone,iron,gold,bear,web,hook,saber,crystal,flip,sneaker,rain,bunny,cowboy,jester,roller,armor ghat:cap,bald,bucket,party,chef,frog,cowboy,santa,pumpkin,pirate,viking,crown gfit:tunic,prison,beach,suit,ninja,bones,knight,hero gear:none,clown,mustache,patch,beard,shades garm:spear,pan,fish,fork,mallet,umbrella jet:rocket,firework,double,broom,cloud,plane,angel,phoenix blaze:orange,blue,green,pink,white,black,rainbow bolt:purple,yellow,blue,green,red,rainbow skin:red,rose,orange,blue,coal,white,jade,violet sec:sand,pink,yellow,sky,ash,wine stone:teal,ochre,mauve,blue,moss,clay,ice,lava,gold bg:purple,brown,maroon,navy,forest,black,dusk,aqua,plum gskin:green,blue,purple,pink,gray,orange den:fern,mushroom,torch,tulip,campfire,rug,crystal,chest,ruby,banner,statue,throne,daisy,cactus,pumpkin,glowcap,cake,bigteddy,nest,cauldron,bookshelf,pond,xmas,swordrock,armorset,hoard,web,bats,pennant,lantern,skullwall,painting,window,crest hat:mouse,halo skin:gold,lime,aqua,pink,brown,lilac sec:white,orange,mint,lilac,navy,coal skin:onyx loot:pink,shell,cash,crystal,jewel jet:cape aura:none,spark,ember,stars,bubble hat:shower,duck horn:spikes'.split(' ').flatMap(g => { const [a, l] = g.split(':'); return l.split(',').map(b => [a, b]); }), PAGE = Object.fromEntries(BOOK.map(([a, b], i) => [a + '-' + b, i]));
-const AZ = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', NUMS = ['coins', 'total', 'far', 'hs', 'tix', 'pot'], EXTRA = ['gobs', 'booms', 'heaven', 'revs', 'gifts', 'unic', 'gold', 'devil', 'safe'], POWS = ['hp', 'fly', 'fire', 'rage', 'magnet', 'rocket', 'shield'], EPOCH = Date.UTC(2026, 0, 1), DAY = 864e5;
+const AZ = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', NUMS = ['coins', 'total', 'far', 'hs', 'tix', 'pot'], EXTRA = ['gobs', 'booms', 'heaven', 'revs', 'gifts', 'unic', 'gold', 'devil', 'safe', 'mail', 'seen'], POWS = ['hp', 'fly', 'fire', 'rage', 'magnet', 'rocket', 'shield'], EPOCH = Date.UTC(2026, 0, 1), DAY = 864e5;
 const sumOf = a => { let h = 2166136261; for (const b of a) h = Math.imul(h ^ b, 16777619); h ^= h >>> 15; return [h & 255, h >> 8 & 255, h >> 16 & 255]; };
 function pack(d) {
   const a = [], put = v => { v = Math.max(0, Math.floor(v) || 0); while (v > 127) { a.push(v % 128 + 128); v = Math.floor(v / 128); } a.push(v); }, list = l => { put(l.length); l.forEach(put); }, base = fresh().wear, z = v => { v = Math.round(v); return v < 0 ? -v * 2 - 1 : v * 2; };
@@ -581,7 +596,7 @@ $('shop').addEventListener('click', e => {
 });
 const on = (id, f) => $(id).addEventListener('click', () => { Snd.init(); f(); });
 on('buyOk', () => { const a = want; shut(); if (a) settle(a); }); on('buyNo', shut); on('dash', dash); on('play', start); on('again', start); on('shopBtn', () => { back = 'home'; show('shop'); }); on('shopX', () => { shut(); show(back); }); on('overHome', () => show('home')); on('codeBtn', () => show('code')); on('codeX', () => show('home')); on('codeCopy', codeCopy); on('codeGo', codeCheck); on('codeNo', () => { const o = askOpt; codeAsk(null); o.cancel?.(); }); on('codeYes', codeUse); on('revBtn', revive); on('revX', finish);
-on('muteBtn', () => { Save.d.mute = !Save.d.mute; if (!Save.d.mute) { Snd.shut(); Snd.init(); } Snd.mute(Save.d.mute); Save.write(); opt(); }); on('dotBtn', () => { Save.d.nodot = !Save.d.nodot; Save.write(); opt(); }); on('optBtn', () => { page = 'set'; $('giftI').value = ''; giftSay(''); show('opt'); }); $('giftF').hidden = !GIFTON; $('giftF').addEventListener('submit', e => { e.preventDefault(); if (GIFTON) gift(); }); on('optX', () => show('home')); $('optT').addEventListener('click', e => { if (e.target.dataset.k) { page = e.target.dataset.k; opt(); $('optB').scrollTop = 0; } });
+on('mailBtn', () => { show('mail'); const n = MAIL.map((_, i) => !has('seen', i)).lastIndexOf(true); read(n < 0 ? MAIL.length - 1 : n); }); on('mailX', () => show('home')); $('mailL').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.get) claim(+b.dataset.get); else read(+b.dataset.i === letter ? -1 : +b.dataset.i); }); on('muteBtn', () => { Save.d.mute = !Save.d.mute; if (!Save.d.mute) { Snd.shut(); Snd.init(); } Snd.mute(Save.d.mute); Save.write(); opt(); }); on('dotBtn', () => { Save.d.nodot = !Save.d.nodot; Save.write(); opt(); }); on('optBtn', () => { page = 'set'; $('giftI').value = ''; giftSay(''); show('opt'); }); $('giftF').hidden = !GIFTON; $('giftF').addEventListener('submit', e => { e.preventDefault(); if (GIFTON) gift(); }); on('optX', () => show('home')); $('optT').addEventListener('click', e => { if (e.target.dataset.k) { page = e.target.dataset.k; opt(); $('optB').scrollTop = 0; } });
 /* ---------- 佈置巢穴 ---------- */
 let sel = null, grab = null; const owned = () => Object.keys(SPOTS).filter(k => Save.d.den[k]);
 function tray() {
@@ -632,7 +647,7 @@ function warm() {
   Snd.render(); const t = performance.now(); while (jobs.length && performance.now() - t < 7) jobs.shift()(); if (jobs.length) setTimeout(warm, 16);
 }
 function gobJobs() { const c = document.createElement('canvas').getContext('2d'), out = []; for (const o of [{}, { pack: true }, { spear: true }, { big: true }]) for (const burnt of [false, true]) { out.push(() => gobFast(c, { ...o, burnt, x: 0, y: 0, s: 0, st: 'fly' }, 0)); if (!burnt) { out.push(() => gobFast(c, { ...o, x: 0, y: 0, st: 'stand' }, 0)); for (let q = 0; q < 8; q++) out.push(() => gobFast(c, { ...o, x: 0, y: 0, st: 'stand', flee: true, s: q * TAU / 8 }, 0)); } } return out; }
-Save.onload = () => { gobLook(); if (mode === 'home') { if (!$('shop').hidden) shop(); home(); } };
+Save.onload = () => { gobLook(); if (mode === 'home') { if (!$('shop').hidden) shop(); if (!$('mail').hidden) mail(); home(); } };
 window.MDKit = { face, myFace, pack, unpack, codeAsk, codeSay, codeOpen, show, home, num, SCR, get mode() { return mode; } }; // 給獨立網站版的 online.js 用
 window.__md = { get G() { return G; }, get mode() { return mode; }, press, release() { hold = false; }, start, step, fx, hatch, draw, revive, finish, danger, PLANS };
 gobLook(); show('home'); requestAnimationFrame(loop); Save.cloud(); setTimeout(warm, 60);
