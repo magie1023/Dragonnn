@@ -101,7 +101,7 @@ let tipT = 0; function tip(s, sec = 2) { $('tip').textContent = s; $('tip').styl
 function unhint() { $('hint').classList.remove('on'); } // 開局提示：第一次拍翅膀、出現別的提示或過 5 秒就淡出
 
 /* ---------- 關卡產生 ---------- */
-function addGob(x, o = {}) { const q = { x, y: 0, vy: 0, vx: o.big ? 22 : rnd(35, 95), st: 'run', s: Math.random() * 9, pack: Math.random() < .4, ...o }; q.spear = !q.pack && !q.big && Math.random() < .5; G.gob.push(q); return q; }
+function addGob(x, o = {}) { const q = { x, y: 0, vy: 0, vx: o.big ? 22 : rnd(35, 95), st: 'run', s: Math.random() * 9, idle: Math.random() < .5, see: rnd(.6, .95), pack: Math.random() < .4, ...o }; q.spear = !q.pack && !q.big && Math.random() < .5; G.gob.push(q); return q; }
 let dry = null;
 function build(x, list, gobs = []) {
   if (dry) { for (const [m, , , w, h] of list) dry.add(m + '|' + w + '|' + h); return; }
@@ -288,7 +288,7 @@ function step(dt) {
     f.t += dt; if (f.up) { f.vy -= 260 * dt; f.vx += (d.v * .7 - f.vx) * dt * 2.4; } else f.vy += 520 * dt; f.x += f.vx * dt; f.y += f.vy * dt; if (f.y > -14 && !f.up) { f.y = -14; f.up = 1; f.vy = -50; } f.r = f.t < .35 ? 6 + f.t * 46 : 22 * (1 - (f.t - .35) / 1.15);
     if (Math.random() < .06) P({ k: 'puff', x: f.x, y: f.y, vy: -90, vx: rnd(0, 120), r: 3, c: blaze(Save.d.wear.blaze, T)[0], life: .7 }); const R = f.r + 9;
     for (const b of d.blocks) if (!b.gone) { const B = b.bounds; if (f.x > B.min.x - R && f.x < B.max.x + R && f.y > B.min.y - R && f.y < B.max.y + R) { if (b.mat === 'barrel') { drop(b); boom(b.position.x, b.position.y); } else if (!b.burn) { b.burn = rnd(.25, .7); wake(b.grp); } } }
-    for (const q of d.gob) if (q.st !== 'fly' && Math.abs(q.x - f.x) < R + (q.big ? 24 : 12) && f.y > q.y - (q.big ? 90 : 50) - R && f.y < q.y + 20) { squash(q, true); if (q.big) boom(q.x + 16, q.y - 55); }
+    for (const q of d.gob) if (q.st !== 'fly' && Math.abs(q.x - f.x) < R + (q.big ? 24 : 12) && f.y > q.y - (q.big ? 90 : 50) - R && f.y < q.y + 20) { squash(q, true); if (q.big) boom(q.x + (q.flee ? -16 : 16), q.y - 55); }
     for (const b of d.hang) if (!b.gone && Math.hypot(b.x - f.x, b.y - f.y) < R + 24) { b.gone = true; boom(b.x, b.y); }
   }
   d.balls = d.balls.filter(f => f.t < 1.45);
@@ -306,8 +306,9 @@ function step(dt) {
   }
   for (const q of d.gob) {
     if (q.st === 'fly') { q.x += q.vx * dt; q.vy += 1000 * dt; q.y += q.vy * dt; q.rot += q.spin * dt; continue; } // 被踩扁的會掉出畫面前方
-    if (q.st === 'run') q.x -= q.vx * dt; /* 臉朝龍，往龍的方向跑 */ else if (q.st === 'fall') { q.x += 40 * dt; q.vy += 1000 * dt; q.y += q.vy * dt; if (q.y >= 0) { q.y = 0; q.st = 'run'; } }
-    if (q.big) { if (touch(q.x + 6, q.y - 40, 16)) { squash(q); danger(q.x + 10, q.y - 45); } } else if (touch(q.x, q.y - 14, 12)) squash(q);
+    if (!q.flee && !d.dead && q.st !== 'fall' && q.x > d.x && q.x - d.x < d.v * q.see) { q.flee = true; q.vx = q.big ? 75 : rnd(110, 170); if (q.st === 'run') { q.vy = -130; q.y = -.1; } } // 看到龍靠近：嚇一跳、轉身逃跑
+    if (q.st === 'run') { if (q.y < 0) { q.vy += 1000 * dt; q.y = Math.min(0, q.y + q.vy * dt); } else if (q.flee) q.x += q.vx * dt; else if (!q.idle) q.x -= q.vx * dt; } /* 平常有的往前走、有的站著 */ else if (q.st === 'fall') { q.x += 40 * dt; q.vy += 1000 * dt; q.y += q.vy * dt; if (q.y >= 0) { q.y = 0; q.st = 'run'; } }
+    if (q.big) { const f = q.flee ? -1 : 1; if (touch(q.x + 6 * f, q.y - 40, 16)) { squash(q); danger(q.x + 10 * f, q.y - 45); } } else if (touch(q.x, q.y - 14, 12)) squash(q);
   }
   for (const b of d.hang) { if (b.gone) continue; if (b.fall) { b.vy += 900 * dt; b.y += b.vy * dt; if (b.y > -16) { b.gone = true; boom(b.x, b.y); continue; } } if (touch(b.x, b.y, 10)) { b.gone = true; danger(b.x, b.y); } else if (!b.fall && (touch(b.x, b.y - 72, 20) || (b.quake > 0 && (b.quake -= dt) <= 0))) { b.fall = 1; b.vy = 0; Snd.play('gob'); for (let i = 0; i < 7; i++) P({ k: 'shard', x: b.x, y: b.y - 72, vx: d.v * .5 + rnd(-150, 200), vy: rnd(-200, 100), g: 600, w: rnd(-9, 9), life: .6, c: '#3fae3a', e: '#0c4f16', sw: 10, sh: 12, j: .5 }); } }
   if (!d.warned && [...d.hang, ...d.gob.filter(q => q.big), ...d.blocks.filter(b => b.mat === 'barrel').map(b => b.position)].some(b => b.x < d.x + 430 && b.x > d.x)) { d.warned = 1; if (tut) tip('紅臉木桶會扣心，閃開或等噴火燒掉', 2.6); }
@@ -630,7 +631,7 @@ function warm() {
     for (let n = 0; n < 9; n++) jobs.push(() => { coinSprite(false, n); coinSprite(Save.d.wear.loot, n); }); jobs.push(...gobJobs(), ...auraJobs(Save.d.wear.aura)); }
   Snd.render(); const t = performance.now(); while (jobs.length && performance.now() - t < 7) jobs.shift()(); if (jobs.length) setTimeout(warm, 16);
 }
-function gobJobs() { const c = document.createElement('canvas').getContext('2d'), out = []; for (const o of [{}, { pack: true }, { spear: true }, { big: true }]) for (const burnt of [false, true]) { out.push(() => gobFast(c, { ...o, burnt, x: 0, y: 0, s: 0, st: 'fly' }, 0)); if (!burnt) for (let q = 0; q < 8; q++) out.push(() => gobFast(c, { ...o, x: 0, y: 0, st: 'stand', s: q * TAU / 8 }, 0)); } return out; }
+function gobJobs() { const c = document.createElement('canvas').getContext('2d'), out = []; for (const o of [{}, { pack: true }, { spear: true }, { big: true }]) for (const burnt of [false, true]) { out.push(() => gobFast(c, { ...o, burnt, x: 0, y: 0, s: 0, st: 'fly' }, 0)); if (!burnt) { out.push(() => gobFast(c, { ...o, x: 0, y: 0, st: 'stand' }, 0)); for (let q = 0; q < 8; q++) out.push(() => gobFast(c, { ...o, x: 0, y: 0, st: 'stand', flee: true, s: q * TAU / 8 }, 0)); } } return out; }
 Save.onload = () => { gobLook(); if (mode === 'home') { if (!$('shop').hidden) shop(); home(); } };
 window.MDKit = { face, myFace, pack, unpack, codeAsk, codeSay, codeOpen, show, home, num, SCR, get mode() { return mode; } }; // 給獨立網站版的 online.js 用
 window.__md = { get G() { return G; }, get mode() { return mode; }, press, release() { hold = false; }, start, step, fx, hatch, draw, revive, finish, danger, PLANS };
