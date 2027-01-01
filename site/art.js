@@ -86,12 +86,38 @@ function hide(c, P, cols, s, from) { // 沿骨架包上皮、背棘與腹甲；f
   c.strokeStyle = cols[2]; c.lineWidth = 1.2; c.globalAlpha = .5; c.beginPath(); for (let i = f0 + 3; i < N; i += 2) { c.moveTo(...off(Q[i], .93)); c.lineTo(...off(Q[i], .93 - .42 * Math.min(1, (i - f0) / 8))); } c.stroke();
   c.globalAlpha = .3; c.beginPath(); for (let i = 4; i < N - 2; i += 3) { c.moveTo(...off(Q[i], -.75)); c.quadraticCurveTo(...off(Q[Math.min(N - 1, i + 2)], -.25), ...off(Q[i], .2)); } c.stroke(); c.globalAlpha = 1;
 }
-function wing(c, a, b, cols, s2, k = 1) { // 肩、肘、腕加三根指骨；b 是比肩膀慢半拍的折疊角
-  c.save(); c.rotate(a); c.scale(k, k); const E = [-13, -25], W = [E[0] + Math.cos(-2.45 + b * .7) * 32, E[1] + Math.sin(-2.45 + b * .7) * 32];
-  const F = [[-2.75, 36], [-3.35, 39], [-3.95, 36]].map(([q, l], i) => { const r = q + b * (.95 + i * .12), m = [W[0] + Math.cos(r) * l * .5, W[1] + Math.sin(r) * l * .5], e = r - .28 + b * .3; return [m, [m[0] + Math.cos(e) * l * .5, m[1] + Math.sin(e) * l * .5]]; }), mid = (p, q, x, y) => [(p[0] + q[0]) / 2 + x, (p[1] + q[1]) / 2 + y];
-  shapeC(c, s2, c => { c.moveTo(3, 2); c.lineTo(...E); c.lineTo(...W); c.lineTo(...F[0][0]); c.lineTo(...F[0][1]); c.quadraticCurveTo(...mid(F[0][1], F[1][1], 8, 1), ...F[1][1]); c.quadraticCurveTo(...mid(F[1][1], F[2][1], 8, -3), ...F[2][1]); c.quadraticCurveTo(...mid(F[2][1], [-10, 6], 2, -8), -10, 6); c.closePath(); }, cols[2], 1.6);
-  c.strokeStyle = cols[2]; c.lineCap = c.lineJoin = 'round'; for (const [m, e] of F) { c.lineWidth = 2.4; c.beginPath(); c.moveTo(...W); c.lineTo(...m); c.lineTo(...e); c.stroke(); c.fillStyle = cols[1]; c.beginPath(); c.arc(m[0], m[1], 1.9, 0, TAU); c.fill(); }
-  limb(c, E, W, 3.6, 2.6, cols[1], cols[2], 1.4); limb(c, [2, 0], E, 5.6, 3.8, cols[1], cols[2], 1.4); shapeC(c, '#f4ead2', poly(W[0] - 2, W[1] - 1, W[0] + 3, W[1] - 1, W[0] + 3, W[1] - 9), INK, .8); c.restore();
+// 翅膀：肩、肘、腕加四根指骨，翼膜撐在指骨之間，最後一片連回背上。
+// 照原作影片的拍法：翅膀是往龍的兩側展開的，所以側面看是「舉高 → 壓成一條線 → 翻到肚子下方」，不是繞著肩膀轉圈。
+// a 是手臂的高度（1 舉到最高、0 打平、-1 壓到最低），b 是翼尖的高度，比手臂慢半拍，所以會甩；shut 是收攏的程度，far 是遠側那片：暗一階、省掉細節
+const mixW = (h, q) => { const n = parseInt(h.slice(1), 16), f = v => v + (255 - v) * q | 0; return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; };
+const FINGER = [[-2.08, 84, .2], [-2.62, 92, .3], [-3.14, 84, .32], [-3.68, 66, .3]]; // 角度、長度、彎度
+function wing(c, a, b, cols, s2, k = 1, shut = 0, far = false) {
+  c.save(); c.scale(k, k); shut = Math.max(shut, Math.min(.75, (a - b) * .7)); // 往上提的時候手臂比翼尖高，翅膀自然半收
+  const go = (p, r, l) => [p[0] + Math.cos(r) * l, p[1] + Math.sin(r) * l], e0 = go([0, 0], -2.42 - shut * .2, 37), w0 = go(e0, -1.3 - shut * .75, 48 - shut * 8), S0 = -w0[1], dn = Math.max(0, -b);
+  const at3 = ([x, y]) => { const q = -y, v = Math.min(q, S0) * a * (a < 0 ? .8 : 1) + Math.max(0, q - S0) * b * (b < 0 ? .72 : 1); return [x + Math.max(0, q) * dn * .3, -v + Math.max(0, q) * (far ? -.1 : .1) * (1 - Math.min(1, Math.abs(a)))]; }; // 平面展開圖投影到側面
+  const at = go, E = at3(e0), W = at3(w0), F = FINGER.map(([q, l, v], i) => { const r = lerp(q, -2.72 - i * .1, shut * .85), e = at3(go(w0, r, l * (1 - shut * .12))), m = at3(go(w0, r + v, l * .55)); return { r: Math.atan2(e[1] - m[1], e[0] - m[0]), e, m, at: u => [(1 - u) ** 2 * W[0] + 2 * u * (1 - u) * m[0] + u * u * e[0], (1 - u) ** 2 * W[1] + 2 * u * (1 - u) * m[1] + u * u * e[1]] }; });
+  const B = [-34, 9], sag = (p, q, z) => [lerp((p[0] + q[0]) / 2, W[0], z), lerp((p[1] + q[1]) / 2, W[1], z)], line = cols[2], S = far ? q => shade(s2, .74 * q) : q => q > 1 ? mixW(s2, q - 1) : shade(s2, q);
+  const skinPath = c => { c.moveTo(4, 4); c.lineTo(...E); c.lineTo(...W); c.quadraticCurveTo(...F[0].m, ...F[0].e); for (let i = 1; i < 4; i++) c.quadraticCurveTo(...sag(F[i - 1].e, F[i].e, .3), ...F[i].e); c.quadraticCurveTo(...sag(F[3].e, B, .26), ...B); c.closePath(); };
+  const g = c.createRadialGradient(W[0], W[1], 6, W[0], W[1], 98); g.addColorStop(0, S(.7)); g.addColorStop(.5, S(1)); g.addColorStop(1, S(1.28)); shapeC(c, g, skinPath, line, 2.2);
+  if (!far) { // 每片翼膜靠上一根指骨的那側有陰影，看得出一格一格鼓起來；再加幾條細皺褶
+    c.save(); c.beginPath(); skinPath(c); c.clip(); c.fillStyle = S(.55); c.globalAlpha = .3; c.beginPath();
+    for (let i = 0; i < 4; i++) { const f = F[i], n = i < 3 ? F[i + 1].e : B, d = sag(f.e, n, .3); c.moveTo(...W); c.quadraticCurveTo(...f.m, ...f.e); c.quadraticCurveTo(lerp(f.m[0], d[0], .55), lerp(f.m[1], d[1], .55), ...W); } c.fill();
+    c.strokeStyle = S(.5); c.lineWidth = 1.2; c.lineCap = 'round'; c.globalAlpha = .38; c.beginPath(); for (let i = 0; i < 4; i++) { const n = i < 3 ? F[i + 1].e : B, d = sag(F[i].e, n, .3); for (const [u, v] of [[.45, .1], [.72, -.06]]) { const x = lerp(W[0], lerp(d[0], n[0], .3 + v), u), y = lerp(W[1], lerp(d[1], n[1], .3 + v), u); c.moveTo(x, y); c.lineTo(lerp(x, lerp(d[0], n[0], .2), .55), lerp(y, lerp(d[1], n[1], .2), .55)); } } c.stroke(); c.restore();
+  }
+  for (let i = 3; i >= 0; i--) { const f = F[i], w = 3.7 - i * .35, X = Math.cos(f.r + Math.PI / 2), Y = Math.sin(f.r + Math.PI / 2); // 指骨往尖端變細，中段有一個關節
+    shapeC(c, cols[1], c => { c.moveTo(W[0] + X * w, W[1] + Y * w); c.quadraticCurveTo(f.m[0] + X * w * .7, f.m[1] + Y * w * .7, ...at(f.e, f.r, 3)); c.quadraticCurveTo(f.m[0] - X * w * .7, f.m[1] - Y * w * .7, W[0] - X * w, W[1] - Y * w); c.closePath(); }, line, 1.3);
+    if (!far) shapeC(c, cols[0], ell(...f.at(.46), 3.1 - i * .2, 3.1 - i * .2), line, 1.1); }
+  const claw = (p, r, l, w) => shapeC(c, far ? '#a79f8c' : '#f4ead2', c => { const t = at(p, r, l), m = at(p, r - .5, l * .6), x = Math.cos(r + 1.57) * w, y = Math.sin(r + 1.57) * w; c.moveTo(p[0] + x, p[1] + y); c.quadraticCurveTo(m[0] + x * .4, m[1] + y * .4, ...t); c.quadraticCurveTo(m[0] - x, m[1] - y, p[0] - x, p[1] - y); c.closePath(); }, INK, 1.1);
+  const ar = Math.atan2(W[1] - E[1], W[0] - E[0]); claw(at(W, ar, 2), ar + .55, 17, 3.2); claw(at(E, ar + Math.PI, 3), ar + Math.PI + .15, 10, 2.6);
+  const t0 = Math.atan2(E[1] - 1, E[0]), R = [12, 6]; limb(c, E, W, 6, 4, cols[1], line, 1.7); limb(c, [0, 1], E, ...R, cols[1], cols[1], 0);
+  shapeC(c, null, c => { c.arc(0, 1, R[0], t0 - 2, t0 - Math.PI / 2); c.arc(...E, R[1], t0 - Math.PI / 2, t0 + Math.PI / 2); c.arc(0, 1, R[0], t0 + Math.PI / 2, t0 + 2); }, line, 1.7); // 肩膀根部不描邊，和背連成一體
+  if (!far) { c.strokeStyle = cols[0]; c.lineCap = 'round'; c.globalAlpha = .75; for (const [p, q, w, n] of [[[0, 1], E, 3.4, 4.6], [E, W, 2.4, 2.6]]) { const r = Math.atan2(q[1] - p[1], q[0] - p[0]), s = Math.cos(r) < 0 ? 1 : -1, x = -Math.sin(r) * n * s, y = Math.cos(r) * n * s, u = y > 0 ? -1 : 1; c.lineWidth = w; c.beginPath(); c.moveTo(lerp(p[0], q[0], .18) + x * u, lerp(p[1], q[1], .18) + y * u); c.lineTo(lerp(p[0], q[0], .8) + x * u * .8, lerp(p[1], q[1], .8) + y * u * .8); c.stroke(); } }
+  c.restore();
+}
+// 拍翅節奏，時間抓自原作影片：點一下先舉高(約 0.1 秒)，再用 0.1 秒甩到肚子下方，上升時停在下面，開始往下掉就攤平滑翔；跑步時半張開架在背上
+function wingBeat(d, dt) {
+  const u = d.sinceFlap = (d.sinceFlap ?? 9) + dt, low = Math.min(1, .3 - d.y / 110), to = d.dead ? .5 : !d.air ? .8 + runAt(d.ph)[8] * .07 : u < .1 ? 1.05 : u < .24 || d.vy < 70 && u < .6 ? -low : .36 + Math.sin(u * 7) * .05; // low：離地太近就不壓到底，免得插進地裡
+  const ease = q => 1 - Math.exp(-dt * q); d.flap += (to - d.flap) * ease(u < .24 && d.air ? 30 : d.air ? 11 : 14); d.fold += ((d.air || d.dead ? d.flap > 0 && u > .24 ? d.flap * 1.25 : d.flap : d.flap - .17) - d.fold) * ease(d.air ? 19 : 12);
 }
 // 頭飾：角（可和帽子一起戴）
 function tube(c, P, fill, line, ridge) { const Q = spline(P, 4), N = Q.length; shapeC(c, fill, c => { Q.forEach(q => c.lineTo(...off(q, -1))); for (let i = N - 1; i >= 0; i--) c.lineTo(...off(Q[i], 1)); c.closePath(); }, INK, 1.5); if (ridge) { c.strokeStyle = ridge; c.lineWidth = 1.3; c.beginPath(); for (let i = 2; i < N - 1; i += 2) { c.moveTo(...off(Q[i], -.8)); c.lineTo(...off(Q[i], .8)); } c.stroke(); } }
@@ -315,8 +341,8 @@ function dragon(c, o) {
   // 三節脖子與頭：騰空時往前探，蹬地時抬起
   const n0 = air ? -.42 + vy(3) * .25 : -.36 + pit * .55, n1 = go(ch, n0, 22), n2 = go(n1, n0 - .2 + (air ? vy(5) * .3 : -f * .06), 16), n3 = go(n2, n0 + .04 + (o.jaw || 0) * .12, 13), hd = [n3[0] + 5, n3[1] + 1];
   const hipH = [pel[0] + 4, pel[1] + 4], sh = [ch[0] + 7, ch[1] + 5], L = (ph, hind, side, cols, kk) => { const h = hind ? hipH : sh; if (air) { const [d, lf] = dangle(p, hind, side, vy(2)); leg(c, [h[0] + side * 4, h[1]], [h[0] + d[0], h[1] + d[1]], lf, hind, cols, claw, kk); return; } const R = runAt(p + ph), j = hind ? 0 : 3; leg(c, [h[0] + side * 5, h[1]], [R[j] + side * 6, Math.min(38, R[j + 1])], Math.max(0, R[j + 2]), hind, cols, claw, kk); };
-  const wa = o.flap || 0, wb = o.fold ?? .1, W = [ch[0] - 6, ch[1] - 19];
-  c.save(); c.translate(W[0] + 6, W[1] + 2); wing(c, wa + .22, wb, [k[3] || k[2], k[3] || k[2], INK], s, .92); c.restore();
+  const wa = o.flap ?? .8, wb = o.fold ?? wa - .17, W = [ch[0] - 6, ch[1] - 19];
+  c.save(); c.translate(W[0] + 6, W[1] + 2); wing(c, wa, wb, [k[3] || k[2], k[3] || k[2], INK], s, .94, 0, true); c.restore();
   L(-.42, true, 1, dk, .92); L(-.42, false, 1, dk, .9);
   const cape = o.rocket && o.look.jet === 'cape' && (fn => { c.save(); c.translate(loin[0] - 2, loin[1] - 25); c.rotate(a1 - PI); fn(c, o.t); c.restore(); }); if (cape) cape(capeFar);
   tailTip(c, o, T[9][0], T[9][1], a - PI);
@@ -371,7 +397,7 @@ function lying(c, o, br = 0) { // 睡著或倒下，腳底在 y=0；尾巴與脖
   hide(c, [[-116, 3 + w, 2], [-104, 10 + w * .55, 4], [-90, 13 + Math.min(0, w * .2), 6], [-75, 12, 8.5], [-60, 6, 12], [-38 + sx, -3, 19], [-12 + sx, -8 - br, 20 + br * .4], [16 + sx, -6 - br, 21 + br * .5], [38 + sx * .5, 1 - hd * .25, 15], [54, 5 - hd * .6, 12], [68, 6 - hd, 11]], k, s, 4);
   limb(c, [-20, 11], [-2, 14], 6, 4.5, k[1], k[2]); paw(c, 4, 18, 0, k, claw, 1, [-10, 9]); limb(c, [-38 + sx, 2], [-16, 10], 15, 7, k[1], k[2]);
   const fx = p && p.k === 0 ? E * Math.max(0, sw) * 5 : 0; limb(c, [22 + sx * .5, 4], [10, 14], 10, 6, k[1], k[2]); limb(c, [10, 14], [30 + fx, 15 - fx * .6], 6, 4.5, k[1], k[2]); paw(c, 36 + fx, 18 - fx, 0, k, claw, 1, [22 + fx, 9 - fx]);
-  c.save(); c.translate(6 + sx, -22 - br); wing(c, -.95 + (p ? E * (p.k === 1 ? .1 : .22 + sw * .16) : 0), -.35, k, s, .8); c.restore();
+  c.save(); c.translate(6 + sx, -22 - br); c.rotate(-.66 + (p ? E * (p.k === 1 ? .1 : .22 + sw * .16) : 0)); wing(c, 1, 1, k, s, .8, 1 - E * .25); c.restore();
   c.translate(76, 3 + br * .4 - hd); c.rotate(-E * (p && p.k === 0 ? .13 : .07) * big + (p && p.k === 0 ? Math.sin(u * 34) * .045 * E : 0)); const open = p && u > .1 && u < .8; headFast(c, { ...o, mood: open ? (p.n > 2 ? 'glare' : 'peek') : o.mood, sleep: !(open && p.n > 2), jaw: p && p.k === 2 && open ? .17 : 0 });
   if (p) { for (let i = 0; i < 3; i++) { const q = u * 2.4 - .35 - i * .28; if (p.k !== 1 && q > 0 && q < 1) { c.globalAlpha = (1 - q) * .75; c.fillStyle = '#fff'; c.beginPath(); c.arc(46 + q * 30, -2 - q * 11 - i * 2, 3 + q * 7, 0, TAU); c.fill(); c.globalAlpha = 1; } }
     if (p.n > 2 && open) { c.save(); c.translate(30, -34); const z = 1 + Math.sin(u * 40) * .1; c.scale(z, z); c.strokeStyle = '#ff3b2a'; c.lineWidth = 3.2; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .3, d = [Math.cos(a), Math.sin(a)], n = [-d[1], d[0]]; c.moveTo(d[0] * 10 + n[0] * 3, d[1] * 10 + n[1] * 3); c.quadraticCurveTo(d[0] * 3 + n[0] * 3, d[1] * 3 + n[1] * 3, d[0] * 3 + n[0] * 10, d[1] * 3 + n[1] * 10); } c.stroke(); c.restore(); } }
@@ -573,7 +599,7 @@ function avatar(cv, L) {
 }
 const TIER = [['#ffd9b0', '#d08a4a', '#8a4a1c', '#5e2f10'], ['#ffffff', '#c3ccd8', '#8490a2', '#4f5968'], ['#fff6b8', '#ffc928', '#dd930a', '#8f5606'], ['#fff', '#fff', '#fff', '#5a3a8a']];
 const BADGE = {
-  far: c => { c.translate(18.5, 15); c.scale(.56, .56); wing(c, .05, 0, SKINS.red, SECS.sand); },
+  far: c => { c.translate(17, 21); c.scale(.36, .36); wing(c, 1, 1, SKINS.red, SECS.sand); },
   gobs: c => { c.scale(1.02, 1.02); goblin(c, { x: -1, y: 28, s: 0, run: 0 }, 0, {}); },
   booms: c => barrel(c, -1, 3, 0, -.12, .92),
   safe: c => { c.save(); barrel(c, 7, 5, 0, .22, .66); c.restore(); const f = c => { c.moveTo(-8, -17); c.quadraticCurveTo(-1, -12, 6, -12.5); c.quadraticCurveTo(7, 8, -8, 18); c.quadraticCurveTo(-23, 8, -22, -12.5); c.quadraticCurveTo(-15, -12, -8, -17); c.closePath(); }; shapeC(c, null, f, '#fff', 5); shapeC(c, hg(c, -22, 6, '#2f7fe0', '#6fb8ff', '#3f8fe8'), f, INK, 1.8); c.strokeStyle = '#fff'; c.lineWidth = 3.6; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(-14.5, -.5); c.lineTo(-9.5, 5); c.lineTo(-1.5, -5.5); c.stroke(); },
