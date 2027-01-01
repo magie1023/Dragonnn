@@ -282,16 +282,16 @@ function step(dt) {
   spawn(); Body.setPosition(ground, { x: d.x, y: 100 }); Engine.update(engine, 1000 / 60);
   for (const w of wakeQ.splice(0)) wake(w); for (const b of boomQ.splice(0)) if (!b.gone) { drop(b); boom(b.position.x, b.position.y); }
 
-  // 噴火：火球先落地，再順著地面往上捲
-  if (d.fire > 0) { d.fire -= dt; d.rage = Math.max(0, d.fire / d.fireMax * 100); Snd.play('fire'); d.fT = !d.fT; if (d.fT) d.balls.push({ x: d.x + 96, y: d.y - 24, vx: d.v + 330, vy: 130 + d.vy * .35, t: 0 }); }
+  // 噴火（照原作錄影）：火球從嘴巴往前下方噴，衝到龍前方約 200 就停住、脹大，接著被龍追過，往後飄、微微上升、縮小成火星。高度留在噴出時的位置，所以龍一升降，火舌就拖成弧線
+  if (d.fire > 0) { d.fire -= dt; d.rage = Math.max(0, d.fire / d.fireMax * 100); Snd.play('fire'); d.fT = ((d.fT || 0) + 1) % 3; if (!d.fT) d.balls.push({ x: d.x + 96, y: d.y - 24, w: rnd(470, 530), vy: rnd(95, 140), t: 0 }); }
   for (const f of d.balls) {
-    f.t += dt; if (f.up) { f.vy -= 260 * dt; f.vx += (d.v * .7 - f.vx) * dt * 2.4; } else f.vy += 520 * dt; f.x += f.vx * dt; f.y += f.vy * dt; if (f.y > -14 && !f.up) { f.y = -14; f.up = 1; f.vy = -50; } f.r = f.t < .35 ? 6 + f.t * 46 : 22 * (1 - (f.t - .35) / 1.15);
+    f.t += dt; f.x += (d.v + f.w - 625 * f.t) * dt; f.vy -= 125 * dt; f.y = Math.min(-13, f.y + f.vy * dt); f.r = f.t < .8 ? 7 + 18 * f.t : 21.4 * Math.max(0, 1 - (f.t - .8) / .95) ** 1.25;
     if (Math.random() < .06) P({ k: 'puff', x: f.x, y: f.y, vy: -90, vx: rnd(0, 120), r: 3, c: blaze(Save.d.wear.blaze, T)[0], life: .7 }); const R = f.r + 9;
     for (const b of d.blocks) if (!b.gone) { const B = b.bounds; if (f.x > B.min.x - R && f.x < B.max.x + R && f.y > B.min.y - R && f.y < B.max.y + R) { if (b.mat === 'barrel') { drop(b); boom(b.position.x, b.position.y); } else if (!b.burn) { b.burn = rnd(.25, .7); wake(b.grp); } } }
-    for (const q of d.gob) if (q.st !== 'fly' && Math.abs(q.x - f.x) < R + (q.big ? 24 : 12) && f.y > q.y - (q.big ? 90 : 50) - R && f.y < q.y + 20) { squash(q, true); if (q.big) boom(q.x + (q.flee ? -16 : 16), q.y - 55); }
+    for (const q of d.gob) if (q.st !== 'fly' && Math.abs(q.x - f.x) < R + (q.big ? 24 : 12) && f.y > q.y - (q.big ? 90 : 50) - R && f.y < q.y + 20) { squash(q, true); if (q.big) boom(q.x + 16, q.y - 55); }
     for (const b of d.hang) if (!b.gone && Math.hypot(b.x - f.x, b.y - f.y) < R + 24) { b.gone = true; boom(b.x, b.y); }
   }
-  d.balls = d.balls.filter(f => f.t < 1.45);
+  d.balls = d.balls.filter(f => f.t < 1.72);
   for (const b of d.blocks) if (b.burn > 0 && !b.gone && (b.burn -= dt) <= 0) { b.burn = 1; shatter(b, true); }
 
   // 龍的身體用前後兩個圓判定
@@ -306,9 +306,9 @@ function step(dt) {
   }
   for (const q of d.gob) {
     if (q.st === 'fly') { q.x += q.vx * dt; q.vy += 1000 * dt; q.y += q.vy * dt; q.rot += q.spin * dt; continue; } // 被踩扁的會掉出畫面前方
-    if (!q.flee && !d.dead && q.st !== 'fall' && q.x > d.x && q.x - d.x < d.v * q.see) { q.flee = true; q.vx = q.big ? 75 : rnd(110, 170); if (q.st === 'run') { q.vy = -130; q.y = -.1; } } // 看到龍靠近：嚇一跳、轉身逃跑
+    if (!q.big && !q.flee && !d.dead && q.st !== 'fall' && q.x > d.x && q.x - d.x < d.v * q.see) { q.flee = true; q.vx = rnd(110, 170); if (q.st === 'run') { q.vy = -130; q.y = -.1; } } // 看到龍靠近：嚇一跳、轉身逃跑；背炸藥的大哥布林不跑
     if (q.st === 'run') { if (q.y < 0) { q.vy += 1000 * dt; q.y = Math.min(0, q.y + q.vy * dt); } else if (q.flee) q.x += q.vx * dt; else if (!q.idle) q.x -= q.vx * dt; } /* 平常有的往前走、有的站著 */ else if (q.st === 'fall') { q.x += 40 * dt; q.vy += 1000 * dt; q.y += q.vy * dt; if (q.y >= 0) { q.y = 0; q.st = 'run'; } }
-    if (q.big) { const f = q.flee ? -1 : 1; if (touch(q.x + 6 * f, q.y - 40, 16)) { squash(q); danger(q.x + 10 * f, q.y - 45); } } else if (touch(q.x, q.y - 14, 12)) squash(q);
+    if (q.big) { if (touch(q.x + 6, q.y - 40, 16)) { squash(q); danger(q.x + 10, q.y - 45); } } else if (touch(q.x, q.y - 14, 12)) squash(q);
   }
   for (const b of d.hang) { if (b.gone) continue; if (b.fall) { b.vy += 900 * dt; b.y += b.vy * dt; if (b.y > -16) { b.gone = true; boom(b.x, b.y); continue; } } if (touch(b.x, b.y, 10)) { b.gone = true; danger(b.x, b.y); } else if (!b.fall && (touch(b.x, b.y - 72, 20) || (b.quake > 0 && (b.quake -= dt) <= 0))) { b.fall = 1; b.vy = 0; Snd.play('gob'); for (let i = 0; i < 7; i++) P({ k: 'shard', x: b.x, y: b.y - 72, vx: d.v * .5 + rnd(-150, 200), vy: rnd(-200, 100), g: 600, w: rnd(-9, 9), life: .6, c: '#3fae3a', e: '#0c4f16', sw: 10, sh: 12, j: .5 }); } }
   if (!d.warned && [...d.hang, ...d.gob.filter(q => q.big), ...d.blocks.filter(b => b.mat === 'barrel').map(b => b.position)].some(b => b.x < d.x + 430 && b.x > d.x)) { d.warned = 1; if (tut) tip('紅臉木桶會扣心，閃開或等噴火燒掉', 2.6); }
@@ -336,9 +336,9 @@ function fx(dt) {
 /* ---------- 繪製 ---------- */
 function fireball(c, f, k, top) { // top 0 畫外焰，1 畫火心，分兩輪畫火心才不會被後面的火球蓋住
   const r = f.r; if (r <= 0) return; const p = blaze(k, f.t + (k === 'rainbow' ? T * .5 : 0));
-  if (top) { if (f.t < 1.05) { c.globalAlpha = .85; c.fillStyle = p[2]; c.beginPath(); c.arc(f.x + 1, f.y + r * .15, r * (p[3] ? .42 : .58), 0, TAU); c.fill(); } c.globalAlpha = 1; return; }
+  if (top) { if (f.t < 1.25) { c.globalAlpha = .85; c.fillStyle = p[2]; c.beginPath(); c.arc(f.x + 1, f.y + r * .15, r * (p[3] ? .42 : .58), 0, TAU); c.fill(); } c.globalAlpha = 1; return; }
   if (p[3]) { c.globalAlpha = .4; c.fillStyle = p[3]; c.beginPath(); c.arc(f.x, f.y, r * 1.28, 0, TAU); c.fill(); }
-  c.globalAlpha = .9; c.fillStyle = f.t > 1 ? p[1] : p[0]; c.beginPath(); c.arc(f.x, f.y, r, 0, TAU); c.fill(); const a = f.up ? -1.9 : 2.7 - Math.PI; c.beginPath(); c.moveTo(f.x - r * .8, f.y); c.lineTo(f.x - r * .9 + Math.cos(a) * r, f.y - r * 1.5); c.lineTo(f.x + r * .5, f.y - r * .6); c.fill(); c.globalAlpha = 1;
+  c.globalAlpha = .9; c.fillStyle = f.t > 1.15 ? p[1] : p[0]; c.beginPath(); c.arc(f.x, f.y, r, 0, TAU); c.fill(); const a = f.t > .8 ? -1.2 : -1.9 - (.8 - f.t) * .9; /* 火尾朝後上方，往後飄時改朝前上方 */ c.beginPath(); c.moveTo(f.x - r * .8, f.y); c.lineTo(f.x - r * .9 + Math.cos(a) * r, f.y - r * 1.5); c.lineTo(f.x + r * .5, f.y - r * .6); c.fill(); c.globalAlpha = 1;
 }
 function draw() {
   const r = size.r; g.setTransform(r, 0, 0, r, 0, 0); if (!G || mode === 'home' || mode === 'edit') { cave(g, PW, PH, T, Save.d, mode === 'edit' ? sel : null, mode === 'home' ? poked() : null); return; }
