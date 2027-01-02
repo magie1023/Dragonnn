@@ -230,7 +230,7 @@ function roar() { // 龍吼：聲波掃過，畫面上的建築全部震碎，�
 const ENTER = .68, entry = d => CEIL * (Math.abs(d.y + CEIL * ENTER) < 140 ? .9 : ENTER); // 魔法卷軸從畫面外飛進來的高度（占雲層高度的比例）；龍剛好在那個高度時改走更高處，才不會一進來就被吃到
 // 抽獎券：開局 TKFROM 秒後，任何一刻都可能從左上角或右上角飛出來（平均每 TKGAP 秒一次），隨機快速轉向亂竄；整趟只有 1 到 2 次會飛到龍的那一直排、短暫停一下，沒追到就飛走；一局最多得到 TKMAX 張
 // 碰到的那一刻才決定是抽獎券還是寵物碎片，各一半；碎片一局最多 SHMAX 片，其中一種拿滿就給另一種，兩種都滿就不再飛出來
-const TKFROM = 30, TKGAP = 16, TKMAX = 5, TKWAIT = [.75, 1.05], SPIN = 5, SHMAX = 2;
+const TKFROM = 30, TKGAP = 16, TKMAX = 5, TKWAIT = [.75, 1.05], SPIN = 5, SHMAX = 5;
 function flyTicket(d, dt, touch) {
   if (!d.tk) { if (d.t >= TKFROM && (d.tix < TKMAX || d.shard < SHMAX) && !d.dead && Math.random() < dt / TKGAP) { const h = CEIL * .95, turns = 8 + (Math.random() * 3 | 0), a = 3 + (Math.random() * (turns - 3) | 0), b = 3 + (Math.random() * (turns - 3) | 0); d.tk = { rx: d.y > -CEIL * .5 && Math.random() < .5 ? -CX - 30 : VW - CX + 30, y: -h, h, vx: 0, vy: 0, t: 0, n: 0, next: 0, turns, near: Math.abs(a - b) > 1 ? [a, b] : [a] }; } return; }
   const o = d.tk; o.t += dt; if (o.t > o.next) { // 靠近龍的那幾次一定在飛得到的高度，但離龍當下的位置至少 130，要自己追過去
