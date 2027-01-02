@@ -1,6 +1,6 @@
 #!/bin/bash
 # 用法：在 web/ 執行 npm install，再執行 bash build.sh。遊戲本體來自 ../game，產出在 ../site
-set -e; cd "$(dirname "$0")"; mkdir -p ../site; cp ../game/{matter.min.js,sound.js,art.js} ../site/
+set -e; cd "$(dirname "$0")"; mkdir -p ../site; cp ../game/{matter.min.js,sound.js,art.js,pets.js} ../site/
 { cat ../game/save.js; echo 'window.MDSave = Save;'; } > ../site/save.js; cp ../game/game.js ../site/; cat ../game/style.css src/online.css > ../site/style.css; cp config.js ../site/; [ -d icons ] && cp icons/* ../site/; touch ../site/.nojekyll
 NODE_PATH="${1:-.}/node_modules" "${1:-.}/node_modules/.bin/esbuild" src/online.js --bundle --minify --format=iife --target=safari15 --legal-comments=none --outfile=../site/online.js --log-level=warning
 V=$(cat ../site/*.js ../site/*.css | sha1sum | cut -c1-8)

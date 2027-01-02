@@ -325,7 +325,7 @@ function step(dt) {
   const L = d.x - CX - 180, keep = o => !o.gone && o.x > L; d.blocks = d.blocks.filter(b => !b.gone); d.gob = d.gob.filter(q => keep(q) && q.y < 130); d.hang = d.hang.filter(keep); d.coinsA = d.coinsA.filter(keep); d.eggs = d.eggs.filter(o => !o.gone);
   const u0 = d.ph / TAU % 1; d.ph += dt * 14 * d.v / 340; const u1 = d.ph / TAU % 1, at = q => u0 <= u1 ? u0 < q && u1 >= q : u0 < q || u1 >= q;
   if (!d.air && !d.dead) for (const [q, x, n] of [[.66, 62, 4], [.14, -62, 7]]) if (at(q)) { Snd.play('step'); d.shake = Math.max(d.shake, 1.2); for (let i = 0; i < n; i++) P({ k: 'puff', x: d.x + x + rnd(-8, 8), y: -3, vx: rnd(-90, 60), vy: rnd(-95, -15), r: rnd(3, 8), life: rnd(.25, .5), g: 120, c: pick(d.sky === 'heaven' ? ['#ffffff', '#eef4ff', '#fff3cf'] : ['#e9dcb4', '#cdbb88', '#b9d86a']) }); } // 前腳抓地、後腳蹬地揚塵
-  const fast = (d.v - 360) / 260; if (!calm && !d.dead && Math.random() < fast * .5) P({ k: 'line', x: d.x + VW * .8, y: -rnd(20, CEIL - 60), vx: -500 - d.v * .5, r: rnd(50, 130), life: .55 });  d.vh.unshift(d.air ? d.vy : 0); d.vh.length = Math.min(d.vh.length, 26); wingBeat(d, dt);
+  const fast = (d.v - 360) / 260; if (!calm && !d.dead && Math.random() < fast * .5) P({ k: 'line', x: d.x + VW * .8, y: -rnd(20, CEIL - 60), vx: -500 - d.v * .5, r: rnd(50, 130), life: .55 });  d.vh.unshift(d.air ? d.vy : 0); d.vh.length = Math.min(d.vh.length, 26); wingBeat(d, dt); if (Save.d.wear.pet) petMove(d.pet ||= { x: -190, y: -60, r: 0 }, d, dt, CEIL);
   d.jaw += ((d.fire > 0 || d.dead || d.roar > 0 ? 1 : d.ouch > 0 ? .5 : d.rocket > 0 ? .75 : .08) - d.jaw) * dt * 10;
 }
 function fx(dt) {
@@ -349,6 +349,7 @@ function draw() {
   for (const c of G.coinsA) if (vis(c)) coin(g, c.x, c.y, T, G.gem > 0 && Save.d.wear.loot); for (const b of G.hang) if (vis(b)) b.fall ? barrel(g, b.x, b.y, T, b.vy * .004, .85, true) : balloon(g, b, T);
   for (const q of G.gob) if (vis(q) && q.st !== 'fly') gobFast(g, q, T);
   g.fillStyle = 'rgba(20,20,0,.28)'; g.beginPath(); g.ellipse(G.x + 4, 6, 66 * (1 + G.y / 700), 6, 0, 0, TAU); g.fill();
+  if (G.pet && PET[Save.d.wear.pet]) petRun(g, Save.d.wear.pet, G.pet, G.x, T);
   const o = { t: T, mood: G.dead || G.ouch > 0 ? 'hurt' : G.fire > 0 ? 'fury' : G.rocket > 0 || (G.rise > 0 && G.rise < RISE * .5) ? 'joy' : '', ph: G.ph, vh: G.vh, fold: G.fold, air: G.air || G.dead, flap: G.flap, jaw: G.jaw, rage: G.fire > 0, look: Save.d.wear, magnet: G.magnet > 0, rocket: G.rocket > 0 };
   if (G.rise > 0) {
     const u = 1 - G.rise / RISE, a = u < .3 ? u / .3 : u > .75 ? Math.max(0, (1 - u) / .25) : 1, down = u < .42, w = down ? clamp((u - .05) / .3, 0, .92) : clamp((.85 - u) / .35, 0, .92), px = Math.min(3, S * r);
