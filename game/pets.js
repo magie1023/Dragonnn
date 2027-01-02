@@ -139,6 +139,7 @@ const PETS = [
 /* ---------- 攜帶效果 ----------
    PERK 是數值（game.js 的 mate 會用到），PERKS 是給玩家看的說明；改數值時兩邊一起改。加分都不乘倍率 */
 const PERK = { bat: 6, golem: 5, fox: 1, slime: 3, ghost: 1, phoenix: 1.1, owl: 1.1, mimic: .2, cat: .009 };
+const PETCOST = 30; // 換一隻要幾片碎片
 const PETFREE = ['ghost', 'bat', 'phoenix']; // 一開始就能帶的三隻（Han 指定），排在寶庫最上面；其他要解鎖，解鎖記在存檔的 own['pet-代號']
 const PERKS = { fox: '每壓扁一隻一般哥布林，多 1 分', bat: '每跑 100 公尺，多 6 分', slime: '每撿 3 枚金幣，多 1 分', mimic: '結算時，本局金幣多 20%', ghost: '每局第一次受傷，倍率只降一級', owl: '有時間的道具，延長 10%', golem: '每撞碎 5 塊建材，多 1 分', phoenix: '噴火時間多 10%', cat: '撿金幣時，倍率升得比較快' };
 

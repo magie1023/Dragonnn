@@ -46,7 +46,8 @@
 
 <section id="mail" class="screen sheet full" hidden><div class="card"><h2>公告</h2><button id="mailX" class="x" aria-label="關閉">✕</button><div id="mailL"></div></div></section>
 
-<section id="vault" class="screen sheet full" hidden><div class="card"><h2>寶庫</h2><button id="vaultX" class="x" aria-label="關閉">✕</button><div class="vh"><h3>寵物</h3><p>點一隻帶著跑，再點一次收回。</p></div><div id="petL"></div></div></section>
+<section id="vault" class="screen sheet full" hidden><div class="card"><h2>寶庫</h2><button id="vaultX" class="x" aria-label="關閉">✕</button><div class="vh"><h3>寵物</h3><span class="sh"><canvas id="shC" width="60" height="60" aria-hidden="true"></canvas>碎片 <b id="shN">0</b></span><p>點一隻帶著跑，再點一次收回。碎片可以從抽獎券和轉盤拿到。</p></div><div id="petL"></div></div>
+  <div id="swap" class="sheet" role="dialog" aria-labelledby="swapN" hidden><div class="card end"><h2>確定兌換？</h2><canvas id="swapC" width="560" height="260"></canvas><strong id="swapN"></strong><p id="swapP"></p><p id="swapL"></p><div class="row"><button id="swapNo">取消</button><button id="swapOk" class="ok">確定兌換</button></div></div></div></section>
 
 <section id="code" class="screen sheet" hidden><div class="card end"><h2>存檔碼</h2><button id="codeX" class="x" aria-label="關閉">✕</button>
   <div class="cbox" id="codeOut"><p>把代碼複製到記事本，換手機或進度不見時貼回來就能恢復。代碼只記到現在，之後有新進度要再複製一次。</p><textarea id="codeT" readonly rows="3" aria-label="你的存檔碼"></textarea><button id="codeCopy" class="ok">複製存檔碼</button></div>
