@@ -83,7 +83,7 @@ function start() {
   gobLook(); holy = false;
   Composite.clear(engine.world, false); Composite.add(engine.world, ground); wakeQ = []; boomQ = [];
   G = { sky: skyNow(), x: -40, y: -38, vy: 0, v: 340, air: false, held: 0, stam: 1, rage: 0, fire: 0, fireMax: 1, rocket: 0, magnet: 0, shield: 0, gem: 0, grace: 0, hp: 3 + lv('hp'), beat: 0, jaw: 1, flap: 0, fold: 0, ph: 0, vh: [], dead: 0, rot: 0, shake: 0, red: 0, white: 0, freeze: 0, rise: 0, ouch: 0, dash: 0, offer: OFFER, armed: false, roar: 0, wave: null, pts: 0, mult: 1, ring: 0, t: 0, coins: 0, gobs: 0, smash: 0, fires: 0, booms: 0, lives: 3,
-    next: 900, nextEgg: rnd(8, 12), blocks: [], gob: [], hang: [], coinsA: [], eggs: [], balls: [], parts: [], pops: [], warned: 0, tk: null, tix: 0, hurts: 0, treat: 0, hm: 0, news: [], from: 0, safe: 0, flaps: 0, gate: 0, bright: 0, prep: null };
+    next: 900, nextEgg: rnd(8, 12), blocks: [], gob: [], hang: [], coinsA: [], eggs: [], balls: [], parts: [], pops: [], warned: 0, tk: null, tix: 0, hurts: 0, treat: 0, hm: 0, picks: 0, news: [], from: 0, safe: 0, flaps: 0, gate: 0, bright: 0, prep: null };
   for (let i = 0; i < 5; i++) addGob(230 + i * 70, { pack: i % 2 === 0 });
   hudSeen = {}; hold = false; mode = 'run'; show('hud'); Snd.init(); Snd.music = 'run'; Snd.play('roar'); $('hint').classList.add('on'); offer();
 }
@@ -318,8 +318,8 @@ function step(dt) {
   const cx = d.x + 24, cy = d.y - 8;
   for (const c of d.coinsA) {
     if (c.vy !== undefined) { c.vy += 1000 * dt; c.x += c.vx * dt; c.y += c.vy * dt; if (c.y > -10) { c.y = -10; c.vy *= -.4; c.vx *= .6; } }
-    if (d.dead) continue; const dx = cx - c.x, dy = cy - c.y, q = Math.hypot(dx, dy); if (q < (d.magnet > 0 ? 300 : mate('slime') ? PERK.slime : 0) && q > 1) { const s = (d.v + 480) * dt / q; c.x += dx * s; c.y += dy * s; }
-    if (touch(c.x, c.y, 13)) { c.gone = true; d.coins += d.gem > 0 ? 3 : 1; charge(.1); ring(mate('cat') ? PERK.cat : .006); Snd.play('coin'); star(c.x, c.y, d.v * .7); star(c.x, c.y, d.v * .5); }
+    if (d.dead) continue; const dx = cx - c.x, dy = cy - c.y, q = Math.hypot(dx, dy); if (d.magnet > 0 && q < 300 && q > 1) { const s = (d.v + 480) * dt / q; c.x += dx * s; c.y += dy * s; }
+    if (touch(c.x, c.y, 13)) { c.gone = true; d.picks++; if (mate('slime') && d.picks % PERK.slime === 0) treat(1); d.coins += d.gem > 0 ? 3 : 1; charge(.1); ring(mate('cat') ? PERK.cat : .006); Snd.play('coin'); star(c.x, c.y, d.v * .7); star(c.x, c.y, d.v * .5); }
   }
   if (d.t > d.nextEgg && !d.eggs.length) { d.nextEgg = d.t + rnd(17, 26); d.eggs.push({ rx: -CX - 30, t: 0, hi: entry(d), h: rnd(110, Math.min(250, CEIL * .6)), k: pick(Object.keys(EGG)) }); }
   for (const o of d.eggs) { o.t += dt; o.rx += (o.t < 2.2 ? VW * .42 : -62) * dt; o.x = d.x + o.rx; const u = clamp((o.t - 1.35) / 1.1, 0, 1), k = u * u * (3 - 2 * u); o.y = -lerp(o.hi ?? o.h, o.h, k) - Math.sin(o.t * 1.7) * (12 + 36 * k); /* 先從高處飛到龍的前方，再降到原本的高度 */ if (Math.random() < .35) star(o.x - 14, o.y, d.v * .6); if (touch(o.x, o.y, 22)) { o.gone = true; hatch(o); } else if (o.t > 3 && o.rx < -VW * .3) o.gone = true; }
