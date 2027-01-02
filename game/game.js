@@ -83,7 +83,7 @@ function start() {
   gobLook(); holy = false;
   Composite.clear(engine.world, false); Composite.add(engine.world, ground); wakeQ = []; boomQ = [];
   G = { sky: skyNow(), x: -40, y: -38, vy: 0, v: 340, air: false, held: 0, stam: 1, rage: 0, fire: 0, fireMax: 1, rocket: 0, magnet: 0, shield: 0, gem: 0, grace: 0, hp: 3 + lv('hp'), beat: 0, jaw: 1, flap: 0, fold: 0, ph: 0, vh: [], dead: 0, rot: 0, shake: 0, red: 0, white: 0, freeze: 0, rise: 0, ouch: 0, dash: 0, offer: OFFER, armed: false, roar: 0, wave: null, pts: 0, mult: 1, ring: 0, t: 0, coins: 0, gobs: 0, smash: 0, fires: 0, booms: 0, lives: 3,
-    next: 900, nextEgg: rnd(8, 12), blocks: [], gob: [], hang: [], coinsA: [], eggs: [], balls: [], parts: [], pops: [], warned: 0, tk: null, tix: 0, hurts: 0, news: [], from: 0, safe: 0, flaps: 0, gate: 0, bright: 0, prep: null };
+    next: 900, nextEgg: rnd(8, 12), blocks: [], gob: [], hang: [], coinsA: [], eggs: [], balls: [], parts: [], pops: [], warned: 0, tk: null, tix: 0, hurts: 0, treat: 0, hm: 0, news: [], from: 0, safe: 0, flaps: 0, gate: 0, bright: 0, prep: null };
   for (let i = 0; i < 5; i++) addGob(230 + i * 70, { pack: i % 2 === 0 });
   hudSeen = {}; hold = false; mode = 'run'; show('hud'); Snd.init(); Snd.music = 'run'; Snd.play('roar'); $('hint').classList.add('on'); offer();
 }
@@ -187,12 +187,14 @@ function drop(b) { b.gone = true; Composite.remove(engine.world, b); }
 function charge(n) { if (G.fire <= 0 && !G.dead) G.rage = Math.min(100, G.rage + n * (1 + lv('rage') * .15)); }
 function ring(n) { if (G.mult >= 3) { G.ring = Math.min(1, G.ring + n); return; } G.ring += n; if (G.ring >= 1) { G.ring = 0; G.mult++; pop(G.x + 60, G.y - 80, G.mult + 'x', '#e06bff'); Snd.play('power'); } }
 function add(n) { G.pts += n * G.mult; }
+const mate = k => Save.d.wear.pet === k, longer = () => mate('owl') ? PERK.owl : 1; // 寵物的攜帶效果，數值在 pets.js 的 PERK
+function treat(n) { G.pts += n; G.treat += n; } // 寵物加分：不乘倍率
 function shatter(b, burnt, quake) { // 建材碎成四片
-  if (b.gone) return; drop(b); if (!b.hit) { b.hit = true; G.smash++; add(1); charge(.12); ring(.012); } const k = burnt || b.burn > 0 ? BURNT : MAT[b.mat], c = Math.cos(b.angle), s = Math.sin(b.angle), v = b.w > b.h, n = b.w * b.h < 900 ? 3 : 4;
+  if (b.gone) return; drop(b); if (!b.hit) { b.hit = true; G.smash++; add(1); if (mate('golem') && G.smash % PERK.golem === 0) treat(1); charge(.12); ring(.012); } const k = burnt || b.burn > 0 ? BURNT : MAT[b.mat], c = Math.cos(b.angle), s = Math.sin(b.angle), v = b.w > b.h, n = b.w * b.h < 900 ? 3 : 4;
   for (let i = 0; i < n; i++) { const q = (i + .5) / n - .5, lx = v ? q * b.w : rnd(-.2, .2) * b.w, ly = v ? rnd(-.2, .2) * b.h : q * b.h; P({ k: 'shard', x: b.position.x + lx * c - ly * s, y: b.position.y + lx * s + ly * c, vx: quake ? rnd(-70, 150) : burnt ? rnd(-20, 160) : G.v * rnd(.35, 1.25), vy: quake ? rnd(-190, 60) : rnd(-330, 60), g: 950, a: b.angle, w: rnd(-9, 9), life: rnd(.9, 1.5), c: k[i % 2], e: k[2], sw: v ? b.w / n : Math.min(b.w, 22), sh: v ? Math.min(b.h, 22) : b.h / n, j: Math.random() }); }
 }
 function squash(q, burnt) {
-  if (q.st === 'fly') return; q.st = 'fly'; q.vx = burnt ? rnd(60, 240) : G.v * rnd(.2, .8); q.vy = -rnd(170, 360); q.spin = rnd(-9, 9); q.rot = 0; q.burnt = burnt; G.gobs++; add(q.big ? 20 : 4); charge(q.big ? 3 : .8); ring(q.big ? .08 : .02); Snd.play('gob');
+  if (q.st === 'fly') return; q.st = 'fly'; q.vx = burnt ? rnd(60, 240) : G.v * rnd(.2, .8); q.vy = -rnd(170, 360); q.spin = rnd(-9, 9); q.rot = 0; q.burnt = burnt; G.gobs++; add(q.big ? 20 : 4); if (!q.big && mate('fox')) treat(PERK.fox); charge(q.big ? 3 : .8); ring(q.big ? .08 : .02); Snd.play('gob');
   if (q.pack) for (let i = 0; i < 3; i++) G.coinsA.push({ x: q.x + rnd(0, 30), y: q.y - 24, vx: G.v + rnd(-80, 140), vy: -rnd(180, 380) });
 }
 function boom(x, y) {
@@ -205,7 +207,7 @@ function boom(x, y) {
 }
 function danger(x, y) { // 碰到炸藥桶
   boom(x, y); if (G.rocket > 0 || G.grace > 0 || G.shield > 0 || G.dead) return;
-  G.mult = 1; G.ring = 0; G.red = 1; G.hp--; G.hurts++; unscathed(); G.from = G.x; G.ouch = 1.3;
+  const was = G.mult; G.mult = mate('ghost') && !G.hurts ? Math.max(1, was - 1) : 1; if (G.mult > 1) pop(G.x - 60, G.y - 90, `守住 ${G.mult}x`, '#bfe4ff'); G.ring = 0; G.red = 1; G.hp--; G.hurts++; unscathed(); G.from = G.x; G.ouch = 1.3;
   if (G.hp > 0) { G.grace = 1.6; G.vy = -330; G.air = true; G.v *= .6; if (G.hp === 1) tip('剩最後一顆心', 1.8); return; }
   G.dead = .001; G.vy = -420; hold = false; G.fire = 0; Snd.music = false;
 }
@@ -216,7 +218,7 @@ function flap() { // 點一下拍一次翅膀；按住會自動連拍
   if (G.rocket > 0 || G.stam < .02) return; G.stam = Math.max(0, G.stam - 1 / (14 + lv('fly') * 3)); G.vy = G.air ? -390 : -430; G.air = true; G.beat = .3; G.sinceFlap = 0; G.flaps++; Snd.play('flap');
   for (let i = 0; i < 3; i++) star(G.x - 50, G.y + 10, G.v * .3);
 }
-function ignite() { G.fire = G.fireMax = 5.5 + lv('fire') * .8; G.fires++; devil(); }
+function ignite() { G.fire = G.fireMax = (5.5 + lv('fire') * .8) * (mate('phoenix') ? PERK.phoenix : 1); G.fires++; devil(); }
 const EGG = { magnet: '金幣磁鐵', rocket: '衝刺', gem: '金幣升值', fire: '立刻噴火', shield: '雷電護盾', roar: '龍吼' };
 const FREEZE = .8;
 function roar() { // 龍吼：聲波掃過，畫面上的建築全部震碎，木桶失去支撐掉到地上才爆炸
@@ -239,7 +241,7 @@ function flyTicket(d, dt, touch) {
 function hatch(o) {
   const k = o.k; G.white = .7; Snd.play('power'); G.pops.push({ x: G.x + 130, y: G.y - 10, icon: k, t: 0 }); tip(EGG[k], 1.3); for (let i = 0; i < 12; i++) star(o.x, o.y, rnd(0, G.v * 1.6));
   if (k === 'roar') { G.pops.pop(); G.white = 0; G.freeze = FREEZE; return; }
-  if (k === 'magnet') G.magnet = 10 + lv('magnet') * 2; if (k === 'rocket') { G.rush = true; devil(); G.rocket = 3 + lv('rocket') * .6; G.roar = 1.1; const w = Save.d.wear; if (!Save.d.unic && w.skin === 'white' && w.jet === 'angel' && w.horn === 'unicorn' && w.tail === 'ribbon') { Save.d.unic = 1; Save.write(); } } if (k === 'gem') { G.gem = 9; } if (k === 'fire') { G.rage = 100; ignite(); } if (k === 'shield') G.shield = 7 + lv('shield') * 1.5;
+  if (k === 'magnet') G.magnet = (10 + lv('magnet') * 2) * longer(); if (k === 'rocket') { G.rush = true; devil(); G.rocket = (3 + lv('rocket') * .6) * longer(); G.roar = 1.1; const w = Save.d.wear; if (!Save.d.unic && w.skin === 'white' && w.jet === 'angel' && w.horn === 'unicorn' && w.tail === 'ribbon') { Save.d.unic = 1; Save.write(); } } if (k === 'gem') { G.gem = 9 * longer(); } if (k === 'fire') { G.rage = 100; ignite(); } if (k === 'shield') G.shield = (7 + lv('shield') * 1.5) * longer();
 }
 
 // 速度：一開始幾乎感覺不到，之後平順地越來越快，直向視野短所以上限低一點
@@ -277,7 +279,7 @@ function step(dt) {
     for (const k of ['beat', 'grace', 'magnet', 'shield', 'gem']) d[k] = Math.max(0, d[k] - dt);
     charge(dt * 2); if (d.rage >= 100 && d.fire <= 0) ignite();
   }
-  d.x += d.v * dt; d.shake *= .9; d.red = Math.max(0, d.red - dt * 1.1); d.white = Math.max(0, d.white - dt * 2);
+  d.x += d.v * dt; for (; d.x >= (d.hm + 1) * 100 * M; d.hm++) if (mate('bat') && !d.dead) { treat(PERK.bat); pop(d.x - 110, d.y - 110, '+' + PERK.bat, '#d9b8ff'); } d.shake *= .9; d.red = Math.max(0, d.red - dt * 1.1); d.white = Math.max(0, d.white - dt * 2);
   if (d.late) d.late = d.late.filter(l => (l.t -= dt) > 0 || (boom(l.x, l.y), false));
   spawn(); Body.setPosition(ground, { x: d.x, y: 100 }); Engine.update(engine, 1000 / 60);
   for (const w of wakeQ.splice(0)) wake(w); for (const b of boomQ.splice(0)) if (!b.gone) { drop(b); boom(b.position.x, b.position.y); }
@@ -316,8 +318,8 @@ function step(dt) {
   const cx = d.x + 24, cy = d.y - 8;
   for (const c of d.coinsA) {
     if (c.vy !== undefined) { c.vy += 1000 * dt; c.x += c.vx * dt; c.y += c.vy * dt; if (c.y > -10) { c.y = -10; c.vy *= -.4; c.vx *= .6; } }
-    if (d.dead) continue; const dx = cx - c.x, dy = cy - c.y, q = Math.hypot(dx, dy); if (d.magnet > 0 && q < 300 && q > 1) { const s = (d.v + 480) * dt / q; c.x += dx * s; c.y += dy * s; }
-    if (touch(c.x, c.y, 13)) { c.gone = true; d.coins += d.gem > 0 ? 3 : 1; charge(.1); ring(.006); Snd.play('coin'); star(c.x, c.y, d.v * .7); star(c.x, c.y, d.v * .5); }
+    if (d.dead) continue; const dx = cx - c.x, dy = cy - c.y, q = Math.hypot(dx, dy); if (q < (d.magnet > 0 ? 300 : mate('slime') ? PERK.slime : 0) && q > 1) { const s = (d.v + 480) * dt / q; c.x += dx * s; c.y += dy * s; }
+    if (touch(c.x, c.y, 13)) { c.gone = true; d.coins += d.gem > 0 ? 3 : 1; charge(.1); ring(mate('cat') ? PERK.cat : .006); Snd.play('coin'); star(c.x, c.y, d.v * .7); star(c.x, c.y, d.v * .5); }
   }
   if (d.t > d.nextEgg && !d.eggs.length) { d.nextEgg = d.t + rnd(17, 26); d.eggs.push({ rx: -CX - 30, t: 0, hi: entry(d), h: rnd(110, Math.min(250, CEIL * .6)), k: pick(Object.keys(EGG)) }); }
   for (const o of d.eggs) { o.t += dt; o.rx += (o.t < 2.2 ? VW * .42 : -62) * dt; o.x = d.x + o.rx; const u = clamp((o.t - 1.35) / 1.1, 0, 1), k = u * u * (3 - 2 * u); o.y = -lerp(o.hi ?? o.h, o.h, k) - Math.sin(o.t * 1.7) * (12 + 36 * k); /* 先從高處飛到龍的前方，再降到原本的高度 */ if (Math.random() < .35) star(o.x - 14, o.y, d.v * .6); if (touch(o.x, o.y, 22)) { o.gone = true; hatch(o); } else if (o.t > 3 && o.rx < -VW * .3) o.gone = true; }
@@ -458,11 +460,11 @@ function revive() { const n = pots(); if (n) Save.d.pot = n - 1; else if (Save.d
 function finish() {
   feats(true); bellOff();
   const m = Math.max(0, Math.floor(G.x / M)), sc = m + G.pts, d = Save.d, rec = sc > (d.hs || 0); mode = 'over'; tut = false; Snd.music = false;
-  const ms = today(), got = { m, gob: G.gobs, smash: G.smash, coin: G.coins, fire: G.fires, boom: G.booms }; let bonus = 0; for (const k in got) d.prog[k] = (+d.prog[k] || 0) + got[k]; for (const [k, , max] of ms) if (d.prog[k] >= max && !d.paid[k]) { d.paid[k] = 1; bonus += PAY; }
+  const ms = today(), got = { m, gob: G.gobs, smash: G.smash, coin: G.coins, fire: G.fires, boom: G.booms }; const gift = mate('mimic') ? Math.floor(G.coins * PERK.mimic) : 0; let bonus = 0; for (const k in got) d.prog[k] = (+d.prog[k] || 0) + got[k]; for (const [k, , max] of ms) if (d.prog[k] >= max && !d.paid[k]) { d.paid[k] = 1; bonus += PAY; }
   d.gobs = (d.gobs || 0) + G.gobs; d.booms = (d.booms || 0) + G.booms - G.hurts; d.gold = (d.gold || 0) + G.coins; if (!G.dead) unscathed(); d.safe = Math.max(d.safe || 0, Math.floor(G.safe));
-  d.hs = Math.max(d.hs || 0, sc); d.far = Math.max(d.far || 0, m); d.coins += G.coins + bonus; d.total += G.coins + bonus; Save.write();
+  d.hs = Math.max(d.hs || 0, sc); d.far = Math.max(d.far || 0, m); d.coins += G.coins + bonus + gift; d.total += G.coins + bonus + gift; Save.write();
   $('overT').textContent = rec ? '新紀錄' : '得分'; $('overS').textContent = num(sc); $('overN').textContent = rec ? '' : '最高 ' + num(d.hs); $('overC').textContent = num(G.coins) + (bonus ? ' + 任務 ' + bonus : ''); $('overM').textContent = num(m) + ' m';
-  const t = Math.floor(G.t); $('overL').innerHTML = [['撞毀建材', num(G.smash)], ['壓扁哥布林', G.gobs], ['引爆炸藥桶', G.booms], ['本局抽獎券', `+${G.tix}${G.tix >= TKMAX ? ' (MAX)' : ''}`], ['時間', `${t / 60 | 0}:${String(t % 60).padStart(2, '0')}`], ['存款', num(d.coins)], ...(G.news.length ? [['新成就', G.news.slice(0, 2).join('、') + (G.news.length > 2 ? `等 ${G.news.length} 個` : '')]] : [])].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join(''); show('over');
+  const t = Math.floor(G.t); $('overL').innerHTML = [['撞毀建材', num(G.smash)], ['壓扁哥布林', G.gobs], ['引爆炸藥桶', G.booms], ...(G.treat ? [['寵物加分', '+' + num(G.treat)]] : []), ...(gift ? [['寵物金幣', '+' + num(gift)]] : []), ['本局抽獎券', `+${G.tix}${G.tix >= TKMAX ? ' (MAX)' : ''}`], ['時間', `${t / 60 | 0}:${String(t % 60).padStart(2, '0')}`], ['存款', num(d.coins)], ...(G.news.length ? [['新成就', G.news.slice(0, 2).join('、') + (G.news.length > 2 ? `等 ${G.news.length} 個` : '')]] : [])].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join(''); show('over');
 }
 /* ---------- 存檔碼 ----------
    格式：MD + 英文數字。內容是整份進度壓成的位元組，最後 3 個是檢查碼。物品用 BOOK 裡的順序編號，所以 BOOK 只能在最後面加新物品，不能插隊、改名或刪除，否則舊的存檔碼會對不上。商店加了新物品也要加進 BOOK（寫成新的一段，例如 " horn:new1,new2"）。
