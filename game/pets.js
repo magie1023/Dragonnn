@@ -128,7 +128,7 @@ const PETS = [['fox', '小火狐', '尾巴尖是一團火'], ['bat', '胖蝙蝠'
 
 /* ---------- 遊戲中跟著龍 ----------
    位置在龍的旁邊偏上方，慢半拍跟上；o 是 { x, y, r }：x、y 是相對龍和地面的位置，r 是身體傾斜 */
-const PETZ = .54, FLOAT = { bat: 1, ghost: 1, owl: 1, phoenix: 1 };
+const PETZ = .72, FLOAT = { bat: 1, ghost: 1, owl: 1, phoenix: 1 };
 function petMove(o, d, dt, ceil) {
   const tx = -112 - Math.max(0, d.v - 340) * .05, ty = Math.max(d.y - 80, -ceil + 26), k = 1 - Math.exp(-dt * 7), y0 = o.y; o.x += (tx - o.x) * (1 - Math.exp(-dt * 3.5)); o.y += (ty - o.y) * k; if (dt) o.r += (Math.max(-.3, Math.min(.3, (o.y - y0) / dt / 1400)) - o.r) * k;
 }
