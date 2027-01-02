@@ -421,17 +421,19 @@ function swapGo() { const k = trade, d = Save.d; swapShut(); if (!k || petOpen(k
 function carry(k) { if (!petOpen(k)) return swapAsk(k); const w = Save.d.wear; w.pet = w.pet === k ? 'none' : k; Save.write(); petWarm(); const y = $('petL').scrollTop; vault(); $('petL').scrollTop = y; $('petL').querySelector(`[data-k=${k}]`).focus({ preventScroll: true }); }
 /* ---------- 公告 ----------
    新的公告加在 MAIL 最後面，畫面上會排在最上面。只能往後加，不能插隊或刪除（已發的文字可以改），最多 29 封，再多要另開存檔欄位。
-   n 標題、day 日期、t 內文（可省略）、pot 附贈的復活藥水（可省略）。存檔的 seen 記讀過哪些、mail 記領過哪些，一個位元一封 */
+   n 標題、day 日期、t 內文（可省略）、pot 附贈的復活藥水、shard 附贈的寵物碎片（可省略，一封只放一種）。存檔的 seen 記讀過哪些、mail 記領過哪些，一個位元一封 */
 const MAIL = [
-  { n: '感謝遊玩：）', day: '2027/1/1', pot: 10 }];
+  { n: '感謝遊玩：）', day: '2027/1/1', pot: 10 },
+  { n: '寵物系統上線啦！！', day: '2027/1/2', shard: 30 },
+];
 const has = (k, i) => Math.floor((Save.d[k] || 0) / 2 ** i) % 2 === 1, mark = (k, i) => { if (!has(k, i)) Save.d[k] = (Save.d[k] || 0) + 2 ** i; };
 let letter = -1; // 打開的是哪一封
 function read(i) { letter = i; if (i >= 0 && !has('seen', i)) { mark('seen', i); Save.write(); } mail(); }
 function mail() {
-  $('mailL').innerHTML = MAIL.map((m, i) => { const on = i === letter, got = has('mail', i); return `<article class="${on ? 'on' : ''}"><button class="mh${has('seen', i) ? '' : ' dot'}" data-i="${i}" aria-expanded="${on}"><b>${m.n}</b><small>${m.day}</small></button>` + (on ? `<div class="mb">${m.t ? `<p>${m.t}</p>` : ''}${m.pot ? `<div class="gift"><canvas width="168" height="120"></canvas><span>復活藥水 <b>×${m.pot}</b></span><button class="ok" data-get="${i}"${got ? ' disabled' : ''}>${got ? '已領取' : '領取'}</button></div>` : ''}</div>` : '') + '</article>'; }).reverse().join('');
-  const c = $('mailL').querySelector('canvas')?.getContext('2d'); if (c) { c.translate(84, 56); c.scale(1.5, 1.5); potion(c); }
+  $('mailL').innerHTML = MAIL.map((m, i) => { const on = i === letter, got = has('mail', i); return `<article class="${on ? 'on' : ''}"><button class="mh${has('seen', i) ? '' : ' dot'}" data-i="${i}" aria-expanded="${on}"><b>${m.n}</b><small>${m.day}</small></button>` + (on ? `<div class="mb">${m.t ? `<p>${m.t}</p>` : ''}${m.pot || m.shard ? `<div class="gift"><canvas width="168" height="120"></canvas><span>${m.shard ? '寵物碎片' : '復活藥水'} <b>×${m.shard || m.pot}</b></span><button class="ok" data-get="${i}"${got ? ' disabled' : ''}>${got ? '已領取' : '領取'}</button></div>` : ''}</div>` : '') + '</article>'; }).reverse().join('');
+  const c = $('mailL').querySelector('canvas')?.getContext('2d'); if (c) { c.translate(84, 58); if (MAIL[letter].shard) { c.scale(2.2, 2.2); petShard(c); } else { c.scale(1.5, 1.5); potion(c); } }
 }
-function claim(i) { const m = MAIL[i]; if (!m?.pot || has('mail', i)) return; mark('mail', i); Save.d.pot = pots() + m.pot; Save.write(); Snd.play('win'); mail(); }
+function claim(i) { const m = MAIL[i]; if (!(m?.pot || m?.shard) || has('mail', i)) return; mark('mail', i); if (m.pot) Save.d.pot = pots() + m.pot; if (m.shard) Save.d.shard = (Save.d.shard || 0) + m.shard; Save.write(); Snd.play('win'); mail(); }
 /* ---------- 選項：聲音與成就 ---------- */
 let page = 'set';
 // 「更新」欄的內容，新的寫在最上面，版本號接著往上加。只寫「新增」的內容，調整和修改不寫。彩蛋、隱藏成就和成就送的外觀不要寫進來
