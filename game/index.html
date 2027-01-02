@@ -26,7 +26,7 @@
   <div class="foot">
     <ul id="missions"></ul>
     <button id="play" class="big">出發</button>
-    <div class="row"><button id="shopBtn">商店</button><button id="editBtn">佈置</button><button id="codeBtn">存檔</button><button id="optBtn">選項</button></div>
+    <div class="row"><button id="shopBtn">商店</button><button id="vaultBtn">寶庫</button><button id="codeBtn">存檔</button><button id="optBtn">選項</button></div>
     <small>粉絲復刻版，非官方，非盈利，美術聲音皆為重新製作且新增額外內容。</small>
   </div>
   <button id="mailBtn"><svg viewBox="0 0 40 28" aria-hidden="true"><rect x="2" y="2" width="36" height="24" rx="3" fill="#fff3cf" stroke="#2a1512" stroke-width="2.500"/><path d="M3 24 15 13M37 24 25 13" stroke="#b98a52" stroke-width="2"/><path d="M3 4l17 13L37 4" fill="#f6dca6" stroke="#2a1512" stroke-width="2.500" stroke-linejoin="round"/><circle cx="20" cy="16.500" r="4.500" fill="#d8301c" stroke="#2a1512" stroke-width="1.800"/></svg>公告</button>
@@ -45,6 +45,8 @@
   <div id="optB"><div id="optS"><button id="muteBtn" class="sw1" role="switch"><span>遊戲聲音</span><i></i></button><button id="dotBtn" class="sw1" role="switch"><span>抽獎紅點<small>抽獎券夠抽時，在商店亮紅點提醒</small></span><i></i></button><form id="giftF"><label for="giftI">兌換碼</label><input id="giftI" maxlength="30" placeholder="輸入數字或英文字母" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done"><button id="giftB" class="ok">確認</button><p id="giftM" role="status"></p></form></div><div id="optA"></div><div id="optN"></div></div></div></section>
 
 <section id="mail" class="screen sheet full" hidden><div class="card"><h2>公告</h2><button id="mailX" class="x" aria-label="關閉">✕</button><div id="mailL"></div></div></section>
+
+<section id="vault" class="screen sheet" hidden><div class="card end"><h2>寶庫</h2><button id="vaultX" class="x" aria-label="關閉">✕</button><canvas id="vaultC" width="560" height="320" aria-hidden="true"></canvas><p>寵物即將登場</p></div></section>
 
 <section id="code" class="screen sheet" hidden><div class="card end"><h2>存檔碼</h2><button id="codeX" class="x" aria-label="關閉">✕</button>
   <div class="cbox" id="codeOut"><p>把代碼複製到記事本，換手機或進度不見時貼回來就能恢復。代碼只記到現在，之後有新進度要再複製一次。</p><textarea id="codeT" readonly rows="3" aria-label="你的存檔碼"></textarea><button id="codeCopy" class="ok">複製存檔碼</button></div>

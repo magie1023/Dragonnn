@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="description" content="點一下拍翅膀，撞毀哥布林的建築，噴火燒掉一切。"><meta name="robots" content="noindex"><meta name="theme-color" content="#1f1a1c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="內有惡龍"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Noto+Sans+TC:wght@500;900&display=swap">
-<link rel="stylesheet" href="style.css?v=8d664400">
+<link rel="stylesheet" href="style.css?v=14b07d2e">
 </head><body>
 <canvas id="cv" aria-label="遊戲畫面"></canvas>
 
@@ -26,7 +26,7 @@
   <div class="foot">
     <ul id="missions"></ul>
     <button id="play" class="big">出發</button>
-    <div class="row"><button id="shopBtn">商店</button><button id="editBtn">佈置</button><button id="codeBtn">存檔</button><button id="optBtn">選項</button></div>
+    <div class="row"><button id="shopBtn">商店</button><button id="vaultBtn">寶庫</button><button id="codeBtn">存檔</button><button id="optBtn">選項</button></div>
     <small>粉絲復刻版，非官方，非盈利，美術聲音皆為重新製作且新增額外內容。</small>
   </div>
   <button id="mailBtn"><svg viewBox="0 0 40 28" aria-hidden="true"><rect x="2" y="2" width="36" height="24" rx="3" fill="#fff3cf" stroke="#2a1512" stroke-width="2.500"/><path d="M3 24 15 13M37 24 25 13" stroke="#b98a52" stroke-width="2"/><path d="M3 4l17 13L37 4" fill="#f6dca6" stroke="#2a1512" stroke-width="2.500" stroke-linejoin="round"/><circle cx="20" cy="16.500" r="4.500" fill="#d8301c" stroke="#2a1512" stroke-width="1.800"/></svg>公告</button>
@@ -46,6 +46,8 @@
 
 <section id="mail" class="screen sheet full" hidden><div class="card"><h2>公告</h2><button id="mailX" class="x" aria-label="關閉">✕</button><div id="mailL"></div></div></section>
 
+<section id="vault" class="screen sheet" hidden><div class="card end"><h2>寶庫</h2><button id="vaultX" class="x" aria-label="關閉">✕</button><canvas id="vaultC" width="560" height="320" aria-hidden="true"></canvas><p>寵物即將登場</p></div></section>
+
 <section id="code" class="screen sheet" hidden><div class="card end"><h2>存檔碼</h2><button id="codeX" class="x" aria-label="關閉">✕</button>
   <div class="cbox" id="codeOut"><p>把代碼複製到記事本，換手機或進度不見時貼回來就能恢復。代碼只記到現在，之後有新進度要再複製一次。</p><textarea id="codeT" readonly rows="3" aria-label="你的存檔碼"></textarea><button id="codeCopy" class="ok">複製存檔碼</button></div>
   <div class="cbox" id="codeIn"><p>已經有存檔碼？</p><textarea id="codeP" rows="3" placeholder="在這裡貼上存檔碼" aria-label="貼上存檔碼" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea><button id="codeGo">恢復進度</button></div>
@@ -62,11 +64,11 @@
 
 <section id="paused" class="screen sheet" hidden><div class="card end"><h2>暫停</h2><button id="resume" class="big">繼續</button><div class="row"><button id="quit">結束這趟</button></div></div></section>
 
-<script src="matter.min.js?v=8d664400"></script>
-<script src="save.js?v=8d664400"></script>
-<script src="sound.js?v=8d664400"></script>
-<script src="art.js?v=8d664400"></script>
-<script src="game.js?v=8d664400"></script>
-<script src="config.js?v=8d664400"></script>
-<script src="online.js?v=8d664400" defer></script>
+<script src="matter.min.js?v=14b07d2e"></script>
+<script src="save.js?v=14b07d2e"></script>
+<script src="sound.js?v=14b07d2e"></script>
+<script src="art.js?v=14b07d2e"></script>
+<script src="game.js?v=14b07d2e"></script>
+<script src="config.js?v=14b07d2e"></script>
+<script src="online.js?v=14b07d2e" defer></script>
 </body></html>

@@ -389,8 +389,8 @@ function hud() {
 }
 
 /* ---------- 畫面切換 ---------- */
-let back = 'home'; const SCR = ['home', 'shop', 'over', 'paused', 'revive', 'edit', 'code', 'opt', 'mail'];
-function show(id) { for (const k of SCR) $(k).hidden = k !== id; $('hud').hidden = !['hud', 'paused', 'revive'].includes(id); if (id === 'home') home(); if (id === 'shop') shop(); if (id === 'code') codeOpen(); if (id === 'opt') opt(); if (id === 'mail') mail(); }
+let back = 'home'; const SCR = ['home', 'shop', 'over', 'paused', 'revive', 'edit', 'code', 'opt', 'mail', 'vault'];
+function show(id) { for (const k of SCR) $(k).hidden = k !== id; $('hud').hidden = !['hud', 'paused', 'revive'].includes(id); if (id === 'home') home(); if (id === 'shop') shop(); if (id === 'code') codeOpen(); if (id === 'opt') opt(); if (id === 'mail') mail(); if (id === 'vault') vault(); }
 function tasks() { const ms = today(); $('missions').innerHTML = '<li><b>任務<small>每日 12:00/00:00 更新</small></b><span>每項 ' + PAY + ' 金幣</span></li>' + ms.map(([k, n, max]) => { const v = Math.min(max, Math.floor(+Save.d.prog[k] || 0)); return `<li class="${v >= max ? 'fin' : ''}"><span>${n}</span><span>${v >= max ? '完成' : v + '/' + max}</span></li>`; }).join(''); }
 setInterval(() => { if (mode === 'home' && Save.d.day !== shift()) tasks(); }, 20000); // 停在主頁面時，時間到了也會換
 function home() {
@@ -398,6 +398,8 @@ function home() {
   $('shopBtn').classList.toggle('dot', dotted()); // 抽獎券夠抽一次時，商店亮紅點
   const n = MAIL.filter((_, i) => !has('seen', i)).length; $('mailBtn').classList.toggle('dot', n > 0); $('mailBtn').setAttribute('aria-label', n ? `公告，${n} 封未讀` : '公告');
 }
+// 寶庫：之後放寵物，目前只有預告
+function vault() { const c = $('vaultC').getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 560, 320); c.translate(280, 282); c.scale(4.2, 4.2); deco(c, 'hoard', .3); }
 /* ---------- 公告 ----------
    新的公告加在 MAIL 最後面，畫面上會排在最上面。只能往後加，不能插隊或刪除（已發的文字可以改），最多 29 封，再多要另開存檔欄位。
    n 標題、day 日期、t 內文（可省略）、pot 附贈的復活藥水（可省略）。存檔的 seen 記讀過哪些、mail 記領過哪些，一個位元一封 */
@@ -548,7 +550,7 @@ function shop() {
   const prev = id => `<canvas id="${id}" width="640" height="260"></canvas>`;
   $('items').innerHTML = tab === 'up' ? '<div class="grid">' + card('復活藥水', `庫存 ${pots()} 瓶`, gold(POT), 'pot', 0, 0, 'pot') + UPS.map(u => { const l = lv(u.id), m = upMax(u), c = upCost(u, l); return card(u.n, `${u.p} ${l}/${m}`, l >= m ? '滿級' : gold(c), 'up:' + u.id, l >= m, l >= m, 'up-' + u.id); }).join('') + '</div>' + wares(SLOTS.pow)
     : SLOTS[tab] ? prev('pv') + (tab === 'foe' ? sw('gskin') : sw('skin') + sw('sec')) + wares(SLOTS[tab])
-    : prev('pv') + sw('stone') + sw('bg') + [['地上擺飾', k => !WALL.has(k)], ['牆面與吊掛', k => WALL.has(k)]].map(([tt, f]) => `<h3>${tt}</h3><div class="grid">` + DEN.filter(q => f(q[0])).map(([k, n, c]) => card(n, '', d.den[k] ? (d.stow[k] ? '收起中' : '已擺放') : gold(c), 'den:' + k, d.den[k], d.den[k], 'den-' + k)).join('') + '</div>').join('');
+    : '<button id="editBtn">佈置</button>' + prev('pv') + sw('stone') + sw('bg') + [['地上擺飾', k => !WALL.has(k)], ['牆面與吊掛', k => WALL.has(k)]].map(([tt, f]) => `<h3>${tt}</h3><div class="grid">` + DEN.filter(q => f(q[0])).map(([k, n, c]) => card(n, '', d.den[k] ? (d.stow[k] ? '收起中' : '已擺放') : gold(c), 'den:' + k, d.den[k], d.den[k], 'den-' + k)).join('') + '</div>').join('');
   for (const q of $('items').querySelectorAll('[data-ic]')) { const c = q.getContext('2d'), [a, b, e] = q.dataset.ic.split('-'); c.translate(100, 64); c.scale(1.5, 1.5);
     if (a === 'pot') { c.scale(.8, .8); potion(c); } if (a === 'up') { if (b === 'hp') { c.scale(2.2, 2.2); shapeC(c, '#ff3b2a', c => { c.moveTo(0, 12); c.bezierCurveTo(-24, -4, -8, -18, 0, -7); c.bezierCurveTo(8, -18, 24, -4, 0, 12); }, INK, 1.5); } else if (b === 'fly') { c.translate(23, 31); c.scale(.42, .42); wing(c, 1, 1, SKINS[d.wear.skin] || SKINS.red, SECS[d.wear.sec] || SECS.sand); } else if (b === 'rage') { c.translate(-14, 4); c.scale(1.2, 1.2); head(c, { look: d.wear, jaw: 1, rage: 1 }); } else icon(c, b, 0); }
     if (a === 'look' && isFoe(b)) { const face = b === 'ghat' || b === 'gear'; c.translate(b === 'garm' ? 14 : 2, face ? 62 : 38); c.scale(face ? 1.75 : 1.5, face ? 1.75 : 1.5); goblin(c, { x: 0, y: 0, s: .7, spear: b === 'garm' }, 0, { ...d.wear, [b]: e }); }
@@ -591,17 +593,17 @@ function ask(act, src) {
 }
 const shut = () => { $('buy').hidden = true; want = null; };
 $('shop').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.id === 'spin') return spin(); if (b.dataset.tab) { tab = b.dataset.tab; shop(); $('items').scrollTop = 0; return; } const act = b.dataset.act; if (!act) return;
+  const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.id === 'spin') return spin(); if (b.id === 'editBtn') return edit(); if (b.dataset.tab) { tab = b.dataset.tab; shop(); $('items').scrollTop = 0; return; } const act = b.dataset.act; if (!act) return;
   const x = deal(act); if (x.bad || (x.wear && (Save.d.wear[x.wear[0]] || 'none') === x.wear[1])) return; x.c ? ask(act, b.querySelector('canvas')) : settle(act);
 });
 const on = (id, f) => $(id).addEventListener('click', () => { Snd.init(); f(); });
 on('buyOk', () => { const a = want; shut(); if (a) settle(a); }); on('buyNo', shut); on('dash', dash); on('play', start); on('again', start); on('shopBtn', () => { back = 'home'; show('shop'); }); on('shopX', () => { shut(); show(back); }); on('overHome', () => show('home')); on('codeBtn', () => show('code')); on('codeX', () => show('home')); on('codeCopy', codeCopy); on('codeGo', codeCheck); on('codeNo', () => { const o = askOpt; codeAsk(null); o.cancel?.(); }); on('codeYes', codeUse); on('revBtn', revive); on('revX', finish);
-on('mailBtn', () => { show('mail'); const n = MAIL.map((_, i) => !has('seen', i)).lastIndexOf(true); read(n < 0 ? MAIL.length - 1 : n); }); on('mailX', () => show('home')); $('mailL').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.get) claim(+b.dataset.get); else read(+b.dataset.i === letter ? -1 : +b.dataset.i); }); on('muteBtn', () => { Save.d.mute = !Save.d.mute; if (!Save.d.mute) { Snd.shut(); Snd.init(); } Snd.mute(Save.d.mute); Save.write(); opt(); }); on('dotBtn', () => { Save.d.nodot = !Save.d.nodot; Save.write(); opt(); }); on('optBtn', () => { page = 'set'; $('giftI').value = ''; giftSay(''); show('opt'); }); $('giftF').hidden = !GIFTON; $('giftF').addEventListener('submit', e => { e.preventDefault(); if (GIFTON) gift(); }); on('optX', () => show('home')); $('optT').addEventListener('click', e => { if (e.target.dataset.k) { page = e.target.dataset.k; opt(); $('optB').scrollTop = 0; } });
+on('mailBtn', () => { show('mail'); const n = MAIL.map((_, i) => !has('seen', i)).lastIndexOf(true); read(n < 0 ? MAIL.length - 1 : n); }); on('mailX', () => show('home')); on('vaultBtn', () => show('vault')); on('vaultX', () => show('home')); $('mailL').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.get) claim(+b.dataset.get); else read(+b.dataset.i === letter ? -1 : +b.dataset.i); }); on('muteBtn', () => { Save.d.mute = !Save.d.mute; if (!Save.d.mute) { Snd.shut(); Snd.init(); } Snd.mute(Save.d.mute); Save.write(); opt(); }); on('dotBtn', () => { Save.d.nodot = !Save.d.nodot; Save.write(); opt(); }); on('optBtn', () => { page = 'set'; $('giftI').value = ''; giftSay(''); show('opt'); }); $('giftF').hidden = !GIFTON; $('giftF').addEventListener('submit', e => { e.preventDefault(); if (GIFTON) gift(); }); on('optX', () => show('home')); $('optT').addEventListener('click', e => { if (e.target.dataset.k) { page = e.target.dataset.k; opt(); $('optB').scrollTop = 0; } });
 /* ---------- 佈置巢穴 ---------- */
 let sel = null, grab = null; const owned = () => Object.keys(SPOTS).filter(k => Save.d.den[k]);
 function tray() {
   const d = Save.d, ks = owned(); $('tray').innerHTML = ks.map(k => `<button data-k="${k}" class="${d.stow[k] ? 'stow' : ''}" aria-pressed="${k === sel}" aria-label="${DEN.find(q => q[0] === k)[1]}"><canvas width="112" height="112"></canvas></button>`).join(''); for (const b of $('tray').children) { const c = b.querySelector('canvas').getContext('2d'), w = WALL.has(b.dataset.k); c.translate(56, w ? 56 : 92); c.scale(w ? 1 : .98, w ? 1 : .98); deco(c, b.dataset.k, .3); }
-  const has = !!sel, off = has && d.stow[sel]; $('edN').textContent = !ks.length ? '還沒有擺飾，先到商店的「巢穴」買幾樣吧' : has ? DEN.find(q => q[0] === sel)[1] + (off ? '（收起中）' : '') : '拖曳擺飾來移動，點一下可以選取'; $('edStow').disabled = $('edFlip').disabled = !has; $('edStow').textContent = off ? '擺出來' : '收起來'; $('tray').hidden = !ks.length;
+  const has = !!sel, off = has && d.stow[sel]; $('edN').textContent = !ks.length ? '還沒有擺飾，先在商店買幾樣吧' : has ? DEN.find(q => q[0] === sel)[1] + (off ? '（收起中）' : '') : '拖曳擺飾來移動，點一下可以選取'; $('edStow').disabled = $('edFlip').disabled = !has; $('edStow').textContent = off ? '擺出來' : '收起來'; $('tray').hidden = !ks.length;
 }
 function edit() { mode = 'edit'; sel = null; show('edit'); tray(); }
 const denAt = e => { const V = denView(PW, PH); return [(e.clientX - V.cx) / V.s, (e.clientY - V.cy) / V.s, V]; };
@@ -616,7 +618,7 @@ function pickUp(e) {
 }
 function dragTo(e) { if (!grab) return; const [x, y, V] = denAt(e); Save.d.place[grab[0]] = denFit(grab[0], x + grab[1], y + grab[2], V, PH, Save.d.flip[grab[0]]).slice(0, 2).map(Math.round); }
 $('tray').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; sel = b.dataset.k; if (Save.d.stow[sel]) { delete Save.d.stow[sel]; Save.write(); } const x = $('tray').scrollLeft; tray(); $('tray').scrollLeft = x; });
-on('editBtn', edit); on('edOk', () => { sel = grab = null; Save.write(); show('home'); });
+on('edOk', () => { sel = grab = null; Save.write(); mode = 'home'; show('shop'); }); // 從商店的巢穴頁進來，就回到那一頁
 on('edStow', () => { const d = Save.d; if (!sel) return; if (d.stow[sel]) delete d.stow[sel]; else d.stow[sel] = 1; Save.write(); tray(); });
 on('edFlip', () => { const d = Save.d; if (!sel) return; if (d.flip[sel]) delete d.flip[sel]; else d.flip[sel] = 1; Save.write(); });
 const pause = () => { if (mode === 'run') { mode = 'pause'; hold = false; show('paused'); } }; on('pauseBtn', pause); on('resume', () => { mode = 'run'; show('hud'); }); on('quit', finish);
