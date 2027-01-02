@@ -187,7 +187,8 @@ function drop(b) { b.gone = true; Composite.remove(engine.world, b); }
 function charge(n) { if (G.fire <= 0 && !G.dead) G.rage = Math.min(100, G.rage + n * (1 + lv('rage') * .15)); }
 function ring(n) { if (G.mult >= 3) { G.ring = Math.min(1, G.ring + n); return; } G.ring += n; if (G.ring >= 1) { G.ring = 0; G.mult++; pop(G.x + 60, G.y - 80, G.mult + 'x', '#e06bff'); Snd.play('power'); } }
 function add(n) { G.pts += n * G.mult; }
-const mate = k => Save.d.wear.pet === k, longer = () => mate('owl') ? PERK.owl : 1; // 寵物的攜帶效果，數值在 pets.js 的 PERK
+const petOpen = k => PETFREE.includes(k) || !!Save.d.own['pet-' + k], petOn = () => { const k = Save.d.wear.pet; return PET[k] && petOpen(k) ? k : ''; }; // 帶著還沒解鎖的寵物（舊存檔、存檔碼）一律當成沒帶
+const mate = k => petOn() === k, longer = () => mate('owl') ? PERK.owl : 1; // 寵物的攜帶效果，數值在 pets.js 的 PERK
 function treat(n) { G.pts += n; G.treat += n; } // 寵物加分：不乘倍率
 function shatter(b, burnt, quake) { // 建材碎成四片
   if (b.gone) return; drop(b); if (!b.hit) { b.hit = true; G.smash++; add(1); if (mate('golem') && G.smash % PERK.golem === 0) treat(1); charge(.12); ring(.012); } const k = burnt || b.burn > 0 ? BURNT : MAT[b.mat], c = Math.cos(b.angle), s = Math.sin(b.angle), v = b.w > b.h, n = b.w * b.h < 900 ? 3 : 4;
@@ -327,7 +328,7 @@ function step(dt) {
   const L = d.x - CX - 180, keep = o => !o.gone && o.x > L; d.blocks = d.blocks.filter(b => !b.gone); d.gob = d.gob.filter(q => keep(q) && q.y < 130); d.hang = d.hang.filter(keep); d.coinsA = d.coinsA.filter(keep); d.eggs = d.eggs.filter(o => !o.gone);
   const u0 = d.ph / TAU % 1; d.ph += dt * 14 * d.v / 340; const u1 = d.ph / TAU % 1, at = q => u0 <= u1 ? u0 < q && u1 >= q : u0 < q || u1 >= q;
   if (!d.air && !d.dead) for (const [q, x, n] of [[.66, 62, 4], [.14, -62, 7]]) if (at(q)) { Snd.play('step'); d.shake = Math.max(d.shake, 1.2); for (let i = 0; i < n; i++) P({ k: 'puff', x: d.x + x + rnd(-8, 8), y: -3, vx: rnd(-90, 60), vy: rnd(-95, -15), r: rnd(3, 8), life: rnd(.25, .5), g: 120, c: pick(d.sky === 'heaven' ? ['#ffffff', '#eef4ff', '#fff3cf'] : ['#e9dcb4', '#cdbb88', '#b9d86a']) }); } // 前腳抓地、後腳蹬地揚塵
-  const fast = (d.v - 360) / 260; if (!calm && !d.dead && Math.random() < fast * .5) P({ k: 'line', x: d.x + VW * .8, y: -rnd(20, CEIL - 60), vx: -500 - d.v * .5, r: rnd(50, 130), life: .55 });  d.vh.unshift(d.air ? d.vy : 0); d.vh.length = Math.min(d.vh.length, 26); wingBeat(d, dt); if (PET[Save.d.wear.pet]) petMove(d.pet ||= { x: -190, y: -60, r: 0 }, d, dt, CEIL);
+  const fast = (d.v - 360) / 260; if (!calm && !d.dead && Math.random() < fast * .5) P({ k: 'line', x: d.x + VW * .8, y: -rnd(20, CEIL - 60), vx: -500 - d.v * .5, r: rnd(50, 130), life: .55 });  d.vh.unshift(d.air ? d.vy : 0); d.vh.length = Math.min(d.vh.length, 26); wingBeat(d, dt); if (petOn()) petMove(d.pet ||= { x: -190, y: -60, r: 0 }, d, dt, CEIL);
   d.jaw += ((d.fire > 0 || d.dead || d.roar > 0 ? 1 : d.ouch > 0 ? .5 : d.rocket > 0 ? .75 : .08) - d.jaw) * dt * 10;
 }
 function fx(dt) {
@@ -351,7 +352,7 @@ function draw() {
   for (const c of G.coinsA) if (vis(c)) coin(g, c.x, c.y, T, G.gem > 0 && Save.d.wear.loot); for (const b of G.hang) if (vis(b)) b.fall ? barrel(g, b.x, b.y, T, b.vy * .004, .85, true) : balloon(g, b, T);
   for (const q of G.gob) if (vis(q) && q.st !== 'fly') gobFast(g, q, T);
   g.fillStyle = 'rgba(20,20,0,.28)'; g.beginPath(); g.ellipse(G.x + 4, 6, 66 * (1 + G.y / 700), 6, 0, 0, TAU); g.fill();
-  if (G.pet && PET[Save.d.wear.pet]) petRun(g, Save.d.wear.pet, G.pet, G.x, T);
+  if (G.pet && petOn()) petRun(g, petOn(), G.pet, G.x, T);
   const o = { t: T, mood: G.dead || G.ouch > 0 ? 'hurt' : G.fire > 0 ? 'fury' : G.rocket > 0 || (G.rise > 0 && G.rise < RISE * .5) ? 'joy' : '', ph: G.ph, vh: G.vh, fold: G.fold, air: G.air || G.dead, flap: G.flap, jaw: G.jaw, rage: G.fire > 0, look: Save.d.wear, magnet: G.magnet > 0, rocket: G.rocket > 0 };
   if (G.rise > 0) {
     const u = 1 - G.rise / RISE, a = u < .3 ? u / .3 : u > .75 ? Math.max(0, (1 - u) / .25) : 1, down = u < .42, w = down ? clamp((u - .05) / .3, 0, .92) : clamp((.85 - u) / .35, 0, .92), px = Math.min(3, S * r);
@@ -402,13 +403,14 @@ function home() {
   const n = MAIL.filter((_, i) => !has('seen', i)).length; $('mailBtn').classList.toggle('dot', n > 0); $('mailBtn').setAttribute('aria-label', n ? `公告，${n} 封未讀` : '公告');
 }
 // 寶庫：之後放寵物，目前只有預告
-// 寶庫：目前九隻寵物全部限時開放，不用買；點一隻帶著跑，再點一次收回。選了哪隻存在 wear.pet（'none' 是沒帶），刻意不寫進 own，之後改成要取得時才分得出來
-const petWarm = () => { const k = Save.d.wear.pet; if (!PET[k]) return; const c = document.createElement('canvas').getContext('2d'); c.scale(S * size.r, S * size.r); petRun(c, k, { x: 0, y: 0, r: 0 }, 0, 0); };
+// 寶庫：PETFREE 三隻免費，其他鎖住，之後用碎片兌換（還沒做）；點一隻帶著跑，再點一次收回。選了哪隻存在 wear.pet（'none' 是沒帶），解鎖寫 own['pet-代號']，兩者都已進存檔碼
+const petWarm = () => { const k = petOn(); if (!k) return; const c = document.createElement('canvas').getContext('2d'); c.scale(S * size.r, S * size.r); petRun(c, k, { x: 0, y: 0, r: 0 }, 0, 0); };
 function vault() {
-  const on = Save.d.wear.pet; $('petL').innerHTML = PETS.map(([k, n]) => `<button class="item pet${k === on ? ' eq' : ''}" data-k="${k}" aria-pressed="${k === on}"><b>${k === on ? '攜帶中' : '攜帶'}</b><canvas width="200" height="176" aria-hidden="true"></canvas><strong>${n}</strong><span>${PERKS[k]}</span></button>`).join('');
+  const on = petOn(), lock = '<svg viewBox="0 0 16 18" width="13" aria-hidden="true"><path d="M4 8V5.500a4 4 0 0 1 8 0V8" fill="none" stroke="#fff" stroke-width="2.400"/><rect x="1.500" y="7.500" width="13" height="9.500" rx="2" fill="#fff"/></svg>';
+  $('petL').innerHTML = PETS.map(([k, n]) => { const ok = petOpen(k); return `<button class="item pet${k === on ? ' eq' : ''}${ok ? '' : ' lock'}" data-k="${k}" ${ok ? `aria-pressed="${k === on}"` : 'disabled'}><b>${ok ? k === on ? '攜帶中' : '攜帶' : lock + '未解鎖'}</b><canvas width="200" height="176" aria-hidden="true"></canvas><strong>${n}</strong><span>${PERKS[k]}</span>${ok ? '' : '<em>碎片兌換<br>即將開放</em>'}</button>`; }).join('');
   for (const b of $('petL').children) { const k = b.dataset.k, c = b.querySelector('canvas').getContext('2d'); c.translate({ fox: 108, phoenix: 122, golem: 106, mimic: 94 }[k] || 100, k === 'bat' ? 160 : 166); c.scale(1.9, 1.9); PET[k](c, 2.6); }
 }
-function carry(k) { const w = Save.d.wear; w.pet = w.pet === k ? 'none' : k; Save.write(); petWarm(); const y = $('petL').scrollTop; vault(); $('petL').scrollTop = y; $('petL').querySelector(`[data-k=${k}]`).focus({ preventScroll: true }); }
+function carry(k) { if (!petOpen(k)) return; const w = Save.d.wear; w.pet = w.pet === k ? 'none' : k; Save.write(); petWarm(); const y = $('petL').scrollTop; vault(); $('petL').scrollTop = y; $('petL').querySelector(`[data-k=${k}]`).focus({ preventScroll: true }); }
 /* ---------- 公告 ----------
    新的公告加在 MAIL 最後面，畫面上會排在最上面。只能往後加，不能插隊或刪除（已發的文字可以改），最多 29 封，再多要另開存檔欄位。
    n 標題、day 日期、t 內文（可省略）、pot 附贈的復活藥水（可省略）。存檔的 seen 記讀過哪些、mail 記領過哪些，一個位元一封 */
@@ -427,7 +429,7 @@ let page = 'set';
 // 「更新」欄的內容，新的寫在最上面，版本號接著往上加。只寫「新增」的內容，調整和修改不寫。彩蛋、隱藏成就和成就送的外觀不要寫進來
 const GIFTON = false; // 兌換碼暫時收起來（Han，2026-12-30）；改成 true 就會重新出現在設置，兌換紀錄都還在
 const NEWS = [
-  ['v0.26', '新增「寵物」，到「寶庫」選一隻帶著跑，限時開放中'],
+  ['v0.26', '新增「寵物」，到「寶庫」選一隻帶著跑'],
   ['v0.25', '新增「公告」'],
   ['v0.24', '新增 Google 登入'],
   ['v0.23', '新增「毫髮無傷」成就'],
